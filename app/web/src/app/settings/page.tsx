@@ -2,81 +2,125 @@
 
 import React, { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { Wallet, Globe, Bell, LogOut } from "lucide-react";
 import { useNetwork } from "@/components/WalletContextProvider";
+import { PageHeader } from "@/components/PageHeader";
+import { CopyAddress } from "@/components/CopyAddress";
+import { StatusBadge } from "@/components/StatusBadge";
+
+function Section({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="card p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-lavender/20 bg-lavender/10 text-lavender">
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+        <div>
+          <h2 className="text-base font-semibold text-white">{title}</h2>
+          {description && <p className="mt-0.5 text-[13px] text-slate">{description}</p>}
+        </div>
+      </div>
+      <div className="mt-5 space-y-4">{children}</div>
+    </section>
+  );
+}
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-panel/40 px-4 py-3">
+      <span className="text-[13px] leading-snug text-silver">{label}</span>
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="relative h-6 w-11 shrink-0 rounded-full bg-white/[0.1] transition peer-checked:bg-lavender-deep after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+    </label>
+  );
+}
 
 export default function SettingsPage() {
-  const { publicKey, disconnect } = useWallet();
+  const { publicKey, disconnect, wallet } = useWallet();
   const { network, rpcUrl, setNetwork } = useNetwork();
   const [commitment, setCommitment] = useState("confirmed");
   const [notifySettlement, setNotifySettlement] = useState(true);
   const [notifyExpiry, setNotifyExpiry] = useState(true);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">Settings</h1>
-        <p className="mt-1 text-sm text-silver/70">
-          Wallet session, Solana network selection, and transaction preferences.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-8">
+      <PageHeader
+        eyebrow="Preferences"
+        title="Settings"
+        description="Manage your wallet session, Solana network, and transaction preferences."
+      />
 
-      <div className="rounded-xl border border-white/10 bg-surface p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-white">Connected Wallet</h2>
-        <p className="font-mono text-xs text-silver break-all">
-          {publicKey ? publicKey.toBase58() : "No wallet connected"}
-        </p>
-        {publicKey && (
-          <button
-            type="button"
-            onClick={() => disconnect()}
-            className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200 hover:bg-red-500/20"
-          >
-            Disconnect Wallet
-          </button>
+      <Section icon={Wallet} title="Connected wallet" description="Your signing wallet for onchain actions.">
+        {publicKey ? (
+          <>
+            <div className="flex items-center gap-2">
+              <StatusBadge tone="emerald" dot>{wallet?.adapter.name ?? "Connected"}</StatusBadge>
+            </div>
+            <CopyAddress value={publicKey.toBase58()} />
+            <button
+              type="button"
+              onClick={() => disconnect()}
+              className="btn btn-sm border border-red-400/30 bg-red-400/10 text-red-200 hover:bg-red-400/20"
+            >
+              <LogOut className="h-4 w-4" /> Disconnect wallet
+            </button>
+          </>
+        ) : (
+          <p className="rounded-xl border border-dashed border-white/[0.1] px-4 py-4 text-[13px] text-slate">
+            No wallet connected. Use the wallet button in the top bar to connect Phantom or Solflare.
+          </p>
         )}
-      </div>
+      </Section>
 
-      <div className="rounded-xl border border-white/10 bg-surface p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-white">Network & RPC</h2>
-        <select
-          value={network}
-          onChange={(e) => setNetwork(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-white"
-        >
-          <option value="devnet">Solana Devnet</option>
-          <option value="localnet">Local Validator (127.0.0.1:8899)</option>
-          <option value="testnet">Solana Testnet</option>
-        </select>
-        <p className="font-mono text-xs text-silver/60">Active RPC: {rpcUrl}</p>
-      </div>
+      <Section icon={Globe} title="Network and RPC" description="Choose which Solana cluster the app talks to.">
+        <label className="block">
+          <span className="label">Cluster</span>
+          <select value={network} onChange={(e) => setNetwork(e.target.value)} className="field mt-2">
+            <option value="devnet">Solana Devnet</option>
+            <option value="localnet">Local validator (127.0.0.1:8899)</option>
+            <option value="testnet">Solana Testnet</option>
+          </select>
+        </label>
+        <p className="break-all font-mono text-xs text-slate">Active RPC: {rpcUrl}</p>
+      </Section>
 
-      <div className="rounded-xl border border-white/10 bg-surface p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-white">Transaction & Notification Preferences</h2>
-        <select
-          value={commitment}
-          onChange={(e) => setCommitment(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-white"
-        >
-          <option value="confirmed">Commitment: confirmed (recommended)</option>
-          <option value="finalized">Commitment: finalized</option>
-        </select>
-        <label className="flex items-center gap-2 text-xs text-silver">
-          <input
-            type="checkbox"
-            checked={notifySettlement}
-            onChange={(e) => setNotifySettlement(e.target.checked)}
-          />
-          Notify when a held claim&apos;s settlement branch resolves
+      <Section icon={Bell} title="Transactions and notifications" description="Confirmation level and in-app alerts.">
+        <label className="block">
+          <span className="label">Commitment</span>
+          <select value={commitment} onChange={(e) => setCommitment(e.target.value)} className="field mt-2">
+            <option value="confirmed">Confirmed (recommended)</option>
+            <option value="finalized">Finalized</option>
+          </select>
         </label>
-        <label className="flex items-center gap-2 text-xs text-silver">
-          <input
-            type="checkbox"
-            checked={notifyExpiry}
-            onChange={(e) => setNotifyExpiry(e.target.checked)}
-          />
-          Notify before a held series approaches expiry slot
-        </label>
-      </div>
+        <Toggle
+          checked={notifySettlement}
+          onChange={setNotifySettlement}
+          label="Notify me when a held claim's settlement branch resolves"
+        />
+        <Toggle
+          checked={notifyExpiry}
+          onChange={setNotifyExpiry}
+          label="Notify me before a held series approaches its expiry slot"
+        />
+      </Section>
     </div>
   );
 }

@@ -1,34 +1,38 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { WalletContextProvider } from "@/components/WalletContextProvider";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "FUTURE Protocol — Own What Comes Next.",
+  title: "FUTURE Protocol: Own What Comes Next",
   description:
     "Programmable Future State Asset (FSA-1) infrastructure on Solana. Create, own, transfer, and settle conditional and collateralized claims.",
+  icons: { icon: "/future-mark.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#06070B",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-obsidian text-white antialiased">
+    <html lang="en" className={`dark ${inter.variable} ${display.variable} ${mono.variable}`}>
+      <body className="flex min-h-screen flex-col bg-obsidian font-sans text-white antialiased">
+        <div className="page-backdrop" aria-hidden="true" />
         <WalletContextProvider>
           <Navbar />
-          <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
-          <footer className="mt-20 border-t border-white/10 py-8">
-            <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-xs text-silver/60 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-[0.16em] text-white">FUTURE</span>
-                <span>· FSA-1 Protocol Infrastructure on Solana</span>
-              </div>
-              <div className="flex gap-5">
-                <a href="/developers" className="hover:text-white">FSA-1 Standard</a>
-                <a href="/vaults" className="hover:text-white">Vaults</a>
-                <a href="/dashboard" className="hover:text-white">Indexed Stats</a>
-              </div>
-            </div>
-          </footer>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+            {children}
+          </main>
+          <Footer />
         </WalletContextProvider>
       </body>
     </html>

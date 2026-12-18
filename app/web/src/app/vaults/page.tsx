@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { Landmark, ShieldCheck } from "lucide-react";
 import { apiFetch, formatUnits, shortAddr } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
+import { EmptyState, Skeleton, Notice } from "@/components/EmptyState";
+import { StatCard } from "@/components/StatCard";
 
 export default function VaultsPage() {
   const [vaults, setVaults] = useState<any[]>([]);
@@ -15,54 +19,109 @@ export default function VaultsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const sum = (k: string) => vaults.reduce((acc, v) => acc + BigInt(String(v[k] ?? "0").replace(/[^0-9]/g, "") || "0"), 0n);
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">Collateral Vaults</h1>
-        <p className="mt-1 text-sm text-silver/70">
-          Program-controlled SPL Token vaults backing Type A FSA-1 series.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Collateral"
+        title="Collateral Vaults"
+        description="Program-controlled SPL token vaults that back Type A FSA-1 series. Each vault is a PDA, so only the program can release funds."
+      />
+
+      <Notice icon={ShieldCheck} tone="emerald">
+        Backing invariant: a backed series can&apos;t activate until its vault holds collateral covering 100% of
+        outstanding claims.
+      </Notice>
+
+      {!loading && vaults.length > 0 && (
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <StatCard label="Vaults" value={vaults.length} icon={Landmark} />
+          <StatCard label="Total deposited" value={formatUnits(sum("depositedAmount").toString())} />
+          <StatCard label="Total reserved" value={formatUnits(sum("reservedAmount").toString())} />
+        </div>
+      )}
 
       {loading ? (
-        <div className="h-48 animate-pulse rounded-xl border border-white/10 bg-surface" />
+        <Skeleton className="h-56" />
       ) : vaults.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-surface p-10 text-center text-sm text-silver/70">
-          No indexed collateral vaults yet.
-        </div>
+        <EmptyState
+          icon={Landmark}
+          title="No collateral vaults yet"
+          description="Vaults appear here once a backed series is created and funded on Devnet."
+          actionLabel="Create a backed series"
+          actionHref="/create"
+          secondaryLabel="Explore series"
+          secondaryHref="/explore"
+        />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10 bg-surface">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-silver/60">
-              <tr>
-                <th className="p-4">Series</th>
-                <th className="p-4">Vault PDA</th>
-                <th className="p-4">Deposited</th>
-                <th className="p-4">Reserved</th>
-                <th className="p-4">Redeemed</th>
-                <th className="p-4">Refunded</th>
-                <th className="p-4">Backing Ratio</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 font-mono">
-              {vaults.map((v) => (
-                <tr key={v.vaultPda} className="hover:bg-white/[0.02]">
-                  <td className="p-4 font-sans">
-                    <Link href={`/assets/${v.series?.seriesPda}`} className="text-white hover:text-lavender">
-                      {v.series?.name}
-                    </Link>
-                  </td>
-                  <td className="p-4 text-silver">{shortAddr(v.vaultPda)}</td>
-                  <td className="p-4 text-white">{formatUnits(v.depositedAmount)}</td>
-                  <td className="p-4 text-emerald-400">{formatUnits(v.reservedAmount)}</td>
-                  <td className="p-4 text-silver">{formatUnits(v.redeemedAmount)}</td>
-                  <td className="p-4 text-silver">{formatUnits(v.refundedAmount)}</td>
-                  <td className="p-4 text-lavender">{(v.backingRatioBps / 100).toFixed(2)}%</td>
+        <>
+          {/* Desktop table */}
+          <div className="card hidden overflow-hidden md:block">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-white/[0.07] bg-panel/40 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
+                <tr>
+                  <th className="px-5 py-3.5 font-medium">Series</th>
+                  <th className="px-5 py-3.5 font-medium">Vault PDA</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Deposited</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Reserved</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Redeemed</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Refunded</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Backing</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {vaults.map((v) => (
+                  <tr key={v.vaultPda} className="transition hover:bg-white/[0.02]">
+                    <td className="px-5 py-4">
+                      <Link href={"/assets/" + v.series?.seriesPda} className="font-medium text-white hover:text-lavender">
+                        {v.series?.name ?? "—"}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-4 font-mono text-silver">{shortAddr(v.vaultPda)}</td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-white">{formatUnits(v.depositedAmount)}</td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-emerald-300">{formatUnits(v.reservedAmount)}</td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-silver">{formatUnits(v.redeemedAmount)}</td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-silver">{formatUnits(v.refundedAmount)}</td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-lavender">
+                      {((v.backingRatioBps ?? 0) / 100).toFixed(2)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {vaults.map((v) => (
+              <Link key={v.vaultPda} href={"/assets/" + v.series?.seriesPda} className="card card-hover block p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-semibold text-white">{v.series?.name ?? "—"}</p>
+                    <p className="font-mono text-[11.5px] text-slate">{shortAddr(v.vaultPda)}</p>
+                  </div>
+                  <span className="font-mono text-sm tabular-nums text-lavender">
+                    {((v.backingRatioBps ?? 0) / 100).toFixed(2)}%
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-3 text-xs">
+                  {[
+                    ["Deposited", v.depositedAmount, "text-white"],
+                    ["Reserved", v.reservedAmount, "text-emerald-300"],
+                    ["Redeemed", v.redeemedAmount, "text-silver"],
+                    ["Refunded", v.refundedAmount, "text-silver"],
+                  ].map(([l, val, cls]) => (
+                    <div key={String(l)}>
+                      <p className="text-slate">{l}</p>
+                      <p className={"mt-0.5 font-mono tabular-nums " + cls}>{formatUnits(val as string)}</p>
+                    </div>
+                  ))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

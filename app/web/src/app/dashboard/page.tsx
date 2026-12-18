@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Boxes, Layers, Landmark, CheckCircle2, Activity, Zap, ExternalLink, Radio } from "lucide-react";
 import { apiFetch, explorerTxUrl, formatUnits, shortAddr } from "@/lib/api";
 import { useNetwork } from "@/components/WalletContextProvider";
+import { PageHeader } from "@/components/PageHeader";
+import { StatCard } from "@/components/StatCard";
+import { EmptyState, Skeleton } from "@/components/EmptyState";
 
 export default function DashboardPage() {
   const { network } = useNetwork();
   const [stats, setStats] = useState<any>(null);
   const [activity, setActivity] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -19,58 +23,78 @@ export default function DashboardPage() {
         setStats(s.data);
         setActivity(a.data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
+
+  const cards = [
+    { label: "Total asset series", value: stats?.totalSeries ?? "—", icon: Boxes },
+    { label: "Active series", value: stats?.activeSeries ?? "—", icon: Zap },
+    { label: "Total claims issued", value: stats?.totalClaims ?? "—", icon: Layers },
+    { label: "Active claims", value: stats?.activeClaims ?? "—", icon: Activity },
+    { label: "Redeemed claims", value: stats?.redeemedClaims ?? "—", icon: CheckCircle2 },
+    {
+      label: "Total backed collateral",
+      value: stats ? formatUnits(stats.totalBackedCollateral) : "—",
+      icon: Landmark,
+    },
+  ];
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">Protocol Dashboard</h1>
-        <p className="mt-1 text-sm text-silver/70">
-          Live metrics computed strictly from indexed onchain accounts and transactions.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Analytics"
+        title="Protocol Dashboard"
+        description="Live metrics computed only from indexed onchain accounts and transactions."
+      />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        {[
-          { label: "Total Asset Series", value: stats?.totalSeries ?? "—" },
-          { label: "Total Claims Issued", value: stats?.totalClaims ?? "—" },
-          { label: "Total Backed Collateral", value: stats ? formatUnits(stats.totalBackedCollateral) : "—" },
-          { label: "Total Redeemed Claims", value: stats?.redeemedClaims ?? "—" },
-          { label: "Active Claims", value: stats?.activeClaims ?? "—" },
-          { label: "Active Series", value: stats?.activeSeries ?? "—" },
-        ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-white/10 bg-surface p-5">
-            <p className="text-xs text-silver/60">{card.label}</p>
-            <p className="mt-2 font-mono text-2xl text-white">{card.value}</p>
-          </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        {cards.map((c) => (
+          <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} loading={loading} />
         ))}
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-surface p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Recent Indexed Onchain Activity</h2>
-        {activity.length === 0 ? (
-          <p className="text-xs text-silver/60">No onchain events indexed yet.</p>
+      <div className="card overflow-hidden">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+          <h2 className="text-base font-semibold text-white">Recent onchain activity</h2>
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate">Last 20 events</span>
+        </div>
+        {loading ? (
+          <div className="p-5">
+            <Skeleton className="h-32" />
+          </div>
+        ) : activity.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={Radio}
+              title="No onchain events indexed yet"
+              description="Series creation, funding, transfers, and settlements will stream in here as they happen on Devnet."
+              actionLabel="Create a series"
+              actionHref="/create"
+            />
+          </div>
         ) : (
-          <div className="space-y-2 text-xs font-mono">
+          <ul className="divide-y divide-white/[0.05]">
             {activity.map((ev) => (
-              <div key={ev.id} className="flex items-center justify-between rounded-lg bg-panel p-3">
-                <div>
-                  <span className="text-lavender">{ev.eventType}</span>
-                  <span className="ml-3 text-silver/70">{shortAddr(ev.actorWallet)}</span>
-                  <span className="ml-3 text-silver/50">slot {ev.slot}</span>
+              <li key={ev.id} className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono">
+                  <span className="rounded-md border border-lavender/20 bg-lavender/10 px-2 py-0.5 text-lavender">
+                    {ev.eventType}
+                  </span>
+                  <span className="text-silver/80">{shortAddr(ev.actorWallet)}</span>
+                  <span className="tabular-nums text-slate">slot {ev.slot}</span>
                 </div>
                 <a
                   href={explorerTxUrl(ev.txSignature, network)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-silver hover:text-white"
+                  className="inline-flex shrink-0 items-center gap-1 text-slate transition hover:text-white"
                 >
                   Explorer <ExternalLink className="h-3 w-3" />
                 </a>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </div>

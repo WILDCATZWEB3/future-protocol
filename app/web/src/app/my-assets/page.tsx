@@ -3,12 +3,18 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { apiFetch, formatUnits } from "@/lib/api";
+import { Wallet, Layers } from "lucide-react";
+import { apiFetch, formatUnits, shortAddr } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
+import { EmptyState, Skeleton } from "@/components/EmptyState";
+import { StatusBadge } from "@/components/StatusBadge";
+
+const TABS = ["ALL", "ACTIVE", "REDEEMED", "EXPIRED"] as const;
 
 export default function MyAssetsPage() {
   const { publicKey } = useWallet();
   const [claims, setClaims] = useState<any[]>([]);
-  const [tab, setTab] = useState<"ALL" | "ACTIVE" | "REDEEMED" | "EXPIRED">("ALL");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("ALL");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -17,67 +23,73 @@ export default function MyAssetsPage() {
       return;
     }
     setLoading(true);
-    const statusParam = tab === "ALL" ? "" : `&status=${tab}`;
-    apiFetch<{ data: any[] }>(`/claims?owner=${publicKey.toBase58()}${statusParam}`)
+    const statusParam = tab === "ALL" ? "" : "&status=" + tab;
+    apiFetch<{ data: any[] }>("/claims?owner=" + publicKey.toBase58() + statusParam)
       .then((res) => setClaims(res.data))
       .catch(() => setClaims([]))
       .finally(() => setLoading(false));
   }, [publicKey, tab]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">My Assets</h1>
-        <p className="mt-1 text-sm text-silver/70">
-          Your indexed FSA-1 claims across active, redeemable, and expired series.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Portfolio"
+        title="My Assets"
+        description="FSA-1 claims held by your connected wallet, across active, redeemed, and expired series."
+      />
 
       {!publicKey ? (
-        <div className="rounded-xl border border-white/10 bg-surface p-10 text-center text-sm text-silver">
-          Connect Phantom or Solflare to view your FSA-1 claims.
-        </div>
+        <EmptyState
+          icon={Wallet}
+          title="Connect your wallet"
+          description="Connect Phantom or Solflare with the wallet button in the top bar to see the FSA-1 claims you hold."
+          actionLabel="Explore series"
+          actionHref="/explore"
+        />
       ) : (
         <>
-          <div className="flex gap-2">
-            {(["ALL", "ACTIVE", "REDEEMED", "EXPIRED"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTab(t)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                  tab === t
-                    ? "bg-white text-obsidian"
-                    : "border border-white/10 bg-surface text-silver hover:text-white"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="inline-flex w-full gap-1 overflow-x-auto rounded-xl border border-white/[0.08] bg-surface p-1 sm:w-auto">
+              {TABS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  className={
+                    "flex-1 whitespace-nowrap rounded-lg px-3.5 py-2 font-mono text-[11.5px] font-medium tracking-[0.08em] transition sm:flex-none " +
+                    (tab === t ? "bg-white text-obsidian" : "text-slate hover:text-white")
+                  }
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <p className="font-mono text-xs text-slate">Wallet {shortAddr(publicKey.toBase58())}</p>
           </div>
 
           {loading ? (
-            <div className="h-40 animate-pulse rounded-xl border border-white/10 bg-surface" />
+            <Skeleton className="h-44" />
           ) : claims.length === 0 ? (
-            <div className="rounded-xl border border-white/10 bg-surface p-10 text-center text-sm text-silver/70">
-              No claims found for this wallet.
-            </div>
+            <EmptyState
+              icon={Layers}
+              title={tab === "ALL" ? "No claims in this wallet" : "No " + tab.toLowerCase() + " claims"}
+              description="Claims you hold will appear here once they're issued and indexed."
+              actionLabel="Explore series"
+              actionHref="/explore"
+            />
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {claims.map((c) => (
-                <Link
-                  key={c.claimPda}
-                  href={`/assets/${c.series?.seriesPda}`}
-                  className="rounded-xl border border-white/10 bg-surface p-5 hover:border-lavender/40"
-                >
-                  <div className="flex justify-between text-xs">
+                <Link key={c.claimPda} href={"/assets/" + c.series?.seriesPda} className="card card-hover block p-5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-mono text-lavender">{c.series?.symbol}</span>
-                    <span className="text-silver">{c.status}</span>
+                    <StatusBadge dot>{c.status}</StatusBadge>
                   </div>
-                  <p className="mt-2 font-medium text-white">{c.series?.name}</p>
-                  <p className="mt-3 font-mono text-sm text-white">
-                    Amount: {formatUnits(c.amount)}
-                  </p>
+                  <p className="mt-3 text-[15px] font-semibold text-white">{c.series?.name}</p>
+                  <div className="mt-4 border-t border-white/[0.06] pt-3">
+                    <p className="text-xs text-slate">Amount</p>
+                    <p className="mt-0.5 font-mono text-xl tabular-nums text-white">{formatUnits(c.amount)}</p>
+                  </div>
                 </Link>
               ))}
             </div>
