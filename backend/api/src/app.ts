@@ -18,7 +18,7 @@ export async function buildApp() {
     logger: { level: env.logLevel },
   });
 
-  await app.register(cors, { origin: env.corsOrigin, credentials: true });
+  await app.register(cors, { origin: env.corsOrigin.includes(',') ? env.corsOrigin.split(',').map((s) => s.trim()) : env.corsOrigin, credentials: true });
   await app.register(rateLimit, { max: 200, timeWindow: "1 minute" });
   await app.register(swagger, {
     openapi: {

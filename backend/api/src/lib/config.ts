@@ -1,6 +1,6 @@
 export const env = {
   host: process.env.BACKEND_HOST ?? "0.0.0.0",
-  port: Number(process.env.BACKEND_PORT ?? 4000),
+  port: Number(process.env.PORT ?? process.env.BACKEND_PORT ?? 4000),
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
   solanaRpcUrl: process.env.SOLANA_RPC_URL ?? "http://127.0.0.1:8899",
   coreProgramId: process.env.FUTURE_CORE_PROGRAM_ID ?? "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR",
