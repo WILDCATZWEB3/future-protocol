@@ -72,7 +72,7 @@ export default function DevelopersPage() {
         }
         actions={
           <>
-            <a href="https://future-protocol-api.onrender.com/docs" target="_blank" rel="noreferrer" className="btn-primary btn-sm">
+            <a href="https://api.futurelaunch.live/docs" target="_blank" rel="noreferrer" className="btn-primary btn-sm">
               <BookOpen className="h-4 w-4" /> OpenAPI docs
             </a>
             <a href="https://github.com/WILDCATZWEB3/future-protocol" target="_blank" rel="noreferrer" className="btn-secondary btn-sm">

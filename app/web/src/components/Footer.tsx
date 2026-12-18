@@ -48,7 +48,7 @@ export function Footer() {
                 <Github className="h-4 w-4" /> GitHub
               </a>
               <a
-                href="https://future-protocol-api.onrender.com/docs"
+                href="https://api.futurelaunch.live/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="btn-secondary btn-sm"

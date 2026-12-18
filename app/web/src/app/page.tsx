@@ -350,7 +350,7 @@ export default function HomePage() {
                 SDK quickstart
               </Link>
               <a
-                href="https://future-protocol-api.onrender.com/docs"
+                href="https://api.futurelaunch.live/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="btn-secondary btn-sm"

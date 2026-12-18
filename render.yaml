@@ -59,7 +59,7 @@ services:
       - key: NEXT_PUBLIC_SOLANA_RPC_URL
         value: https://api.devnet.solana.com
       - key: NEXT_PUBLIC_API_URL
-        value: https://future-protocol-api.onrender.com/api/v1
+        value: https://api.futurelaunch.live/api/v1
       - key: NEXT_PUBLIC_FUTURE_CORE_PROGRAM_ID
         value: 3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR
       - key: NEXT_PUBLIC_FUTURE_VAULT_PROGRAM_ID
