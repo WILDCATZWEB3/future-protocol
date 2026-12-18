@@ -12,6 +12,8 @@ services:
     runtime: node
     plan: free
     region: oregon
+    domains:
+      - api.futurelaunch.live
     buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm db:generate && pnpm build:api
     startCommand: ./backend/api/node_modules/.bin/prisma db push --schema=backend/api/prisma/schema.prisma --skip-generate && node backend/api/dist/server.js
     healthCheckPath: /api/v1/health

@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 
 import { Info, Store, ArrowLeftRight } from "lucide-react";
-import { apiFetch, formatUnits, shortAddr } from "@/lib/api";
+import { apiFetch, formatUnits } from "@/lib/api";
+import { CopyAddress } from "@/components/CopyAddress";
+import { Skeleton } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -11,6 +14,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 export default function MarketplacePage() {
   const [listings, setListings] = useState<any[]>([]);
   const [note, setNote] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: any[]; note?: string }>("/marketplace/listings")
@@ -18,7 +23,8 @@ export default function MarketplacePage() {
         setListings(res.data);
         if (res.note) setNote(res.note);
       })
-      .catch(() => setListings([]));
+      .catch(() => setError("Couldn't load listings from the API. It may be waking up; try again in a few seconds."))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -35,7 +41,11 @@ export default function MarketplacePage() {
           "Atomic onchain order-book escrow is planned for v2 and isn't available yet. Only real indexed listings appear here. Direct wallet-to-wallet claim transfers already work onchain through future_core::transfer_claim."}
       </Notice>
 
-      {listings.length === 0 ? (
+      {loading ? (
+        <Skeleton className="h-44" />
+      ) : error ? (
+        <Notice icon={Info} tone="red">{error}</Notice>
+      ) : listings.length === 0 ? (
         <EmptyState
           icon={Store}
           title="No active listings"
@@ -50,10 +60,14 @@ export default function MarketplacePage() {
           {listings.map((l) => (
             <div key={l.id} className="card card-hover p-5">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[15px] font-semibold text-white">{l.series?.name}</p>
+                <Link href={"/assets/" + l.series?.seriesPda} className="text-[15px] font-semibold text-white hover:underline">
+                  {l.series?.name}
+                </Link>
                 <ArrowLeftRight className="h-4 w-4 text-lavender" />
               </div>
-              <p className="mt-1 font-mono text-xs text-slate">Seller {shortAddr(l.seller)}</p>
+              <div className="mt-2">
+                <CopyAddress label="Seller" value={l.seller} responsive />
+              </div>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
                 <div>
                   <p className="text-slate">Amount</p>
@@ -64,6 +78,14 @@ export default function MarketplacePage() {
                   <p className="mt-0.5 font-mono tabular-nums text-lavender">{formatUnits(l.priceAmount)}</p>
                 </div>
               </div>
+              {l.series?.transferable && (
+                <Link
+                  href={"/assets/" + l.series?.seriesPda}
+                  className="btn-secondary btn-sm mt-4 w-full"
+                >
+                  Open series to transfer
+                </Link>
+              )}
             </div>
           ))}
         </div>

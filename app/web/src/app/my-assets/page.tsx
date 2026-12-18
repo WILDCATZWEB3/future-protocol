@@ -16,6 +16,7 @@ export default function MyAssetsPage() {
   const [claims, setClaims] = useState<any[]>([]);
   const [tab, setTab] = useState<(typeof TABS)[number]>("ALL");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!publicKey) {
@@ -23,11 +24,25 @@ export default function MyAssetsPage() {
       return;
     }
     setLoading(true);
+    setError(null);
+    let cancelled = false;
     const statusParam = tab === "ALL" ? "" : "&status=" + tab;
     apiFetch<{ data: any[] }>("/claims?owner=" + publicKey.toBase58() + statusParam)
-      .then((res) => setClaims(res.data))
-      .catch(() => setClaims([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) setClaims(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setClaims([]);
+          setError("Couldn't load your claims from the API. It may be waking up; try again in a few seconds.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [publicKey, tab]);
 
   return (
@@ -69,6 +84,8 @@ export default function MyAssetsPage() {
 
           {loading ? (
             <Skeleton className="h-44" />
+          ) : error ? (
+            <EmptyState icon={Layers} title="Couldn't load claims" description={error} actionLabel="Explore series" actionHref="/explore" />
           ) : claims.length === 0 ? (
             <EmptyState
               icon={Layers}
@@ -89,6 +106,7 @@ export default function MyAssetsPage() {
                   <div className="mt-4 border-t border-line pt-3">
                     <p className="text-xs text-slate">Amount</p>
                     <p className="mt-0.5 font-mono text-xl tabular-nums text-white">{formatUnits(c.amount)}</p>
+                    <p className="mt-2 text-[12px] text-slate">Open the series to transfer, redeem, or refund →</p>
                   </div>
                 </Link>
               ))}

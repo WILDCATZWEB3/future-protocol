@@ -5,17 +5,19 @@ import Link from "next/link";
 import { Landmark, ShieldCheck } from "lucide-react";
 import { apiFetch, formatUnits, shortAddr } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
+import { CopyAddress } from "@/components/CopyAddress";
 import { EmptyState, Skeleton, Notice } from "@/components/EmptyState";
 import { StatCard } from "@/components/StatCard";
 
 export default function VaultsPage() {
   const [vaults, setVaults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: any[] }>("/vaults")
       .then((res) => setVaults(res.data))
-      .catch(() => setVaults([]))
+      .catch(() => setError("Couldn't load vaults from the API. It may be waking up; try again in a few seconds."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -44,6 +46,8 @@ export default function VaultsPage() {
 
       {loading ? (
         <Skeleton className="h-56" />
+      ) : error ? (
+        <EmptyState icon={Landmark} title="Couldn't load vaults" description={error} actionLabel="Explore series" actionHref="/explore" />
       ) : vaults.length === 0 ? (
         <EmptyState
           icon={Landmark}
@@ -78,7 +82,7 @@ export default function VaultsPage() {
                         {v.series?.name ?? "—"}
                       </Link>
                     </td>
-                    <td className="px-5 py-4 font-mono text-silver">{shortAddr(v.vaultPda)}</td>
+                    <td className="px-5 py-4"><CopyAddress value={v.vaultPda} /></td>
                     <td className="px-5 py-4 text-right font-mono tabular-nums text-white">{formatUnits(v.depositedAmount)}</td>
                     <td className="px-5 py-4 text-right font-mono tabular-nums text-emerald-300">{formatUnits(v.reservedAmount)}</td>
                     <td className="px-5 py-4 text-right font-mono tabular-nums text-silver">{formatUnits(v.redeemedAmount)}</td>
@@ -99,7 +103,7 @@ export default function VaultsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-[15px] font-semibold text-white">{v.series?.name ?? "—"}</p>
-                    <p className="font-mono text-[11.5px] text-slate">{shortAddr(v.vaultPda)}</p>
+                    <div className="mt-1"><CopyAddress value={v.vaultPda} /></div>
                   </div>
                   <span className="font-mono text-sm tabular-nums text-lavender">
                     {((v.backingRatioBps ?? 0) / 100).toFixed(2)}%

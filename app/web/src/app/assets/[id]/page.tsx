@@ -19,6 +19,7 @@ import { CopyAddress } from "@/components/CopyAddress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
 import { EmptyState, Skeleton } from "@/components/EmptyState";
+import { SeriesActions } from "@/components/SeriesActions";
 
 export default function AssetDetailPage() {
   const params = useParams<{ id: string }>();
@@ -26,14 +27,33 @@ export default function AssetDetailPage() {
   const [series, setSeries] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!params?.id) return;
-    apiFetch<{ data: any }>("/series/" + params.id)
-      .then((res) => setSeries(res.data))
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [params?.id]);
+    let cancelled = false;
+    const load = (initial: boolean) =>
+      apiFetch<{ data: any }>("/series/" + params.id)
+        .then((res) => {
+          if (!cancelled) {
+            setSeries(res.data);
+            setError(null);
+          }
+        })
+        .catch((e) => {
+          if (!cancelled && initial) setError(e.message);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    load(true);
+    // The indexer syncs every 30s, so re-read a few times after a wallet action.
+    const timers = reloadKey > 0 ? [4000, 12000, 32000].map((ms) => setTimeout(() => load(false), ms)) : [];
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
+  }, [params?.id, reloadKey]);
 
   if (loading) {
     return (
@@ -88,15 +108,26 @@ export default function AssetDetailPage() {
               </span>
             </div>
             <h1 className="mt-3 text-[26px] font-semibold leading-tight text-white sm:text-4xl">{series.name}</h1>
-            <div className="mt-4 max-w-xl">
+            <div className="mt-4 max-w-xl space-y-2">
               <CopyAddress label="Series PDA" value={series.seriesPda} />
+              {series.claimMint && <CopyAddress label="Claim mint" value={series.claimMint} />}
+              {series.txSignature && (
+                <a
+                  href={explorerTxUrl(series.txSignature, network)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[12.5px] text-slate underline hover:text-white"
+                >
+                  Creation transaction <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
             </div>
           </div>
 
           <div className="flex flex-col gap-2 lg:items-end">
-            <button type="button" disabled={!canRedeem} className="btn-primary w-full lg:w-auto">
-              {canRedeem ? "Redeem claim" : "Not yet redeemable"}
-            </button>
+            <StatusBadge tone={canRedeem ? "emerald" : "amber"} dot>
+              {canRedeem ? "Settled" : series.status === "DRAFT" ? "Draft" : "Awaiting settlement"}
+            </StatusBadge>
             {!canRedeem && unsatisfied.length > 0 && (
               <span className="text-xs text-amber-300">
                 Pending condition #{unsatisfied[0].conditionIndex} ({unsatisfied[0].operator})
@@ -115,6 +146,8 @@ export default function AssetDetailPage() {
           value={series.vault ? formatUnits(series.vault.reservedAmount) : "Uncollateralized"}
         />
       </div>
+
+      <SeriesActions series={series} onChanged={() => setReloadKey((k) => k + 1)} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-5 sm:p-6">

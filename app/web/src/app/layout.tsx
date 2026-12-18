@@ -4,6 +4,7 @@ import "./globals.css";
 import { WalletContextProvider } from "@/components/WalletContextProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { DevnetHelper } from "@/components/DevnetHelper";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col bg-obsidian font-sans text-white antialiased">
         <WalletContextProvider>
           <Navbar />
+          <DevnetHelper />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8">
             {children}
           </main>

@@ -21,7 +21,10 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { CopyAddress } from "@/components/CopyAddress";
+import Link from "next/link";
 import { explorerTxUrl, PROGRAM_IDS, shortAddr } from "@/lib/api";
+import { humanTxError, isValidPubkey } from "@/lib/txErrors";
+import { DEVNET_COLLATERAL_MINT } from "@/components/DevnetHelper";
 import { useNetwork } from "@/components/WalletContextProvider";
 
 type TxState = "idle" | "awaiting_approval" | "submitted" | "confirming" | "confirmed" | "failed";
@@ -95,6 +98,37 @@ export default function CreateAssetPage() {
       setTxState("failed");
       return;
     }
+    const id = seriesId.trim().toLowerCase();
+    if (!/^[a-z0-9-]{3,64}$/.test(id)) {
+      setTxError("Series ID must be 3–64 characters using lowercase letters, numbers, and hyphens.");
+      setTxState("failed");
+      setStep(2);
+      return;
+    }
+    if (!name.trim() || name.trim().length > 64 || !symbol.trim() || symbol.trim().length > 16) {
+      setTxError("Enter a name (up to 64 characters) and a symbol (up to 16 characters).");
+      setTxState("failed");
+      setStep(2);
+      return;
+    }
+    if (!(Number(totalSupply) > 0)) {
+      setTxError("Total supply must be greater than zero.");
+      setTxState("failed");
+      setStep(2);
+      return;
+    }
+    if (assetType === "backed" && !isValidPubkey(collateralMint)) {
+      setTxError("Enter a valid SPL collateral mint address. You can copy the Devnet test mint from the Devnet setup bar.");
+      setTxState("failed");
+      setStep(6);
+      return;
+    }
+    if (operator === "oracleVerified" && !isValidPubkey(oracleAuthority)) {
+      setTxError("Enter a valid oracle authority public key.");
+      setTxState("failed");
+      setStep(3);
+      return;
+    }
     if (assetType === "backed" && !collateralConfirmed) {
       setTxError("Backed assets require acknowledging the 100% vault collateral deposit prior to activation.");
       setTxState("failed");
@@ -121,6 +155,15 @@ export default function CreateAssetPage() {
         registryProgramId: new PublicKey(PROGRAM_IDS.registry),
       });
 
+      const lamports = await connection.getBalance(wallet.publicKey, "confirmed");
+      if (lamports < 20_000_000) {
+        setTxError(
+          "This wallet has less than 0.02 Devnet SOL, which isn't enough for fees and account rent. Use “Request 1 Devnet SOL” in the Devnet bar above."
+        );
+        setTxState("failed");
+        return;
+      }
+
       const currentSlot = await connection.getSlot();
       const rawSupply = BigInt(Math.floor(Number(totalSupply || "0") * 1_000_000));
       const expirySlot = BigInt(currentSlot + Number(expirySlotsAhead || "50000"));
@@ -136,7 +179,6 @@ export default function CreateAssetPage() {
             ? { operator, targetTimestamp: BigInt(targetTimestamp || String(Math.floor(Date.now() / 1000) + 3600)) }
             : { operator, oracleAuthority: new PublicKey(oracleAuthority.trim()) };
 
-      setTxState("submitted");
       const { signature, seriesPda } = await client.createSeries({
         seriesId: seriesId.trim().toLowerCase(),
         name: name.trim(),
@@ -157,7 +199,7 @@ export default function CreateAssetPage() {
       setCreatedSeriesPda(seriesPda.toBase58());
       setTxState("confirmed");
     } catch (err: any) {
-      setTxError(err?.message ?? "Transaction failed or was rejected by wallet.");
+      setTxError(humanTxError(err));
       setTxState("failed");
     }
   }
@@ -581,6 +623,13 @@ export default function CreateAssetPage() {
                         placeholder="Base58 SPL token mint address, e.g. USDC"
                         className={inputCls + " font-mono"}
                       />
+                      <button
+                        type="button"
+                        onClick={() => setCollateralMint(DEVNET_COLLATERAL_MINT)}
+                        className="mt-2 text-[12px] text-slate underline hover:text-white"
+                      >
+                        Use the Devnet test collateral mint
+                      </button>
                     </label>
                     <label className="flex cursor-pointer items-start gap-3 rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
                       <input
@@ -669,6 +718,17 @@ export default function CreateAssetPage() {
                     >
                       View on Solana Explorer <ExternalLink className="h-3 w-3" />
                     </a>
+                    {createdSeriesPda && (
+                      <Link
+                        href={"/assets/" + createdSeriesPda}
+                        className="btn-secondary btn-sm"
+                      >
+                        Continue setup: vault, branches, activation, minting <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                    <p className="text-[12px] text-slate">
+                      New series start in DRAFT and appear in Explore once the indexer syncs, usually within a minute.
+                    </p>
                   </div>
                 )}
 
