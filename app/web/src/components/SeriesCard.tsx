@@ -9,7 +9,7 @@ export function SeriesCard({ s }: { s: any }) {
   return (
     <Link
       href={`/assets/${s.seriesPda}`}
-      className="card card-hover group flex flex-col p-5"
+      className="card card-hover group flex min-w-0 flex-col p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
