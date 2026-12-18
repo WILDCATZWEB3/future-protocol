@@ -43,7 +43,7 @@ services:
     plan: free
     region: oregon
     buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm build:web
-    startCommand: cd app/web && ./node_modules/.bin/next start -H 0.0.0.0 -p ${PORT:-3000}
+    startCommand: node app/web/start.mjs
     envVars:
       - key: NODE_VERSION
         value: "22"
