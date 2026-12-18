@@ -35,13 +35,16 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://future-protocol-web.onrender.com,http://localhost:3000
+        value: https://futurelaunch.live,https://www.futurelaunch.live,https://future-protocol-web.onrender.com,http://localhost:3000
 
   - type: web
     name: future-protocol-web
     runtime: node
     plan: free
     region: oregon
+    domains:
+      - futurelaunch.live
+      - www.futurelaunch.live
     buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm build:web
     startCommand: node app/web/start.mjs
     envVars:
