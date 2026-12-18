@@ -2,6 +2,19 @@ use anchor_lang::prelude::*;
 
 declare_id!("82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9");
 
+/// Program ID of future_core used to verify FutureSeries ownership on metadata registration.
+pub const FUTURE_CORE_PROGRAM_ID: Pubkey =
+    pubkey!("3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR");
+/// Anchor 8-byte discriminator for future_core::state::FutureSeries.
+pub const FUTURE_SERIES_DISCRIMINATOR: [u8; 8] = [30, 13, 46, 145, 2, 203, 102, 254];
+
+pub fn verify_series_issuer_bytes(data: &[u8], expected_issuer: &Pubkey) -> bool {
+    if data.len() < 40 {
+        return false;
+    }
+    data[0..8] == FUTURE_SERIES_DISCRIMINATOR && data[8..40] == expected_issuer.as_ref()[..]
+}
+
 #[program]
 pub mod future_registry {
     use super::*;
@@ -66,6 +79,17 @@ pub mod future_registry {
         metadata_uri: String,
     ) -> Result<()> {
         require!(series != Pubkey::default(), RegistryError::InvalidSeries);
+        let series_info = &ctx.accounts.series_account;
+        require!(series_info.key() == series, RegistryError::InvalidSeries);
+        require!(
+            series_info.owner == &FUTURE_CORE_PROGRAM_ID,
+            RegistryError::InvalidSeries
+        );
+        let series_data = series_info.try_borrow_data()?;
+        require!(
+            verify_series_issuer_bytes(&series_data, &ctx.accounts.issuer.key()),
+            RegistryError::UnauthorizedGovernance
+        );
         require!(
             !standard_code.is_empty() && standard_code.len() <= 16,
             RegistryError::InvalidCode
@@ -174,7 +198,8 @@ pub mod future_registry {
     pub fn accept_governance_transfer(ctx: Context<AcceptGovernanceTransfer>) -> Result<()> {
         let cfg = &mut ctx.accounts.registry_config;
         require!(
-            cfg.pending_governance_authority == ctx.accounts.new_authority.key(),
+            cfg.pending_governance_authority != Pubkey::default()
+                && cfg.pending_governance_authority == ctx.accounts.new_authority.key(),
             RegistryError::UnauthorizedGovernance
         );
         let previous = cfg.governance_authority;
@@ -317,6 +342,10 @@ pub struct RegisterStandard<'info> {
 pub struct RegisterSeriesMetadata<'info> {
     #[account(mut)]
     pub issuer: Signer<'info>,
+
+    /// CHECK: Verified in handler to match series pubkey, be owned by future_core,
+    /// carry the FutureSeries discriminator, and list issuer as its issuer.
+    pub series_account: UncheckedAccount<'info>,
 
     #[account(
         init,
@@ -476,4 +505,30 @@ pub enum RegistryError {
     InvalidAuthority,
     #[msg("Arithmetic overflow")]
     MathOverflow,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_verify_series_issuer_bytes_valid_and_adversarial() {
+        let issuer = Pubkey::new_unique();
+        let attacker = Pubkey::new_unique();
+
+        let mut data = vec![0u8; 64];
+        data[0..8].copy_from_slice(&FUTURE_SERIES_DISCRIMINATOR);
+        data[8..40].copy_from_slice(issuer.as_ref());
+
+        assert!(verify_series_issuer_bytes(&data, &issuer));
+        assert!(!verify_series_issuer_bytes(&data, &attacker));
+
+        // Spoofed discriminator must fail
+        let mut bad_disc = data.clone();
+        bad_disc[0] ^= 0xff;
+        assert!(!verify_series_issuer_bytes(&bad_disc, &issuer));
+
+        // Truncated account data must fail
+        assert!(!verify_series_issuer_bytes(&data[..39], &issuer));
+    }
 }

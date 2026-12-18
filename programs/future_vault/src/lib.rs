@@ -67,6 +67,9 @@ pub mod future_vault {
             .checked_add(amount)
             .ok_or(VaultError::MathOverflow)?;
 
+        vault.assert_conservation_invariant()?;
+
+        let balance_before = ctx.accounts.vault_token_account.amount;
         let cpi_accounts = TransferChecked {
             from: ctx.accounts.depositor_token_account.to_account_info(),
             mint: ctx.accounts.collateral_mint.to_account_info(),
@@ -75,6 +78,16 @@ pub mod future_vault {
         };
         let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), cpi_accounts);
         token_interface::transfer_checked(cpi_ctx, amount, ctx.accounts.collateral_mint.decimals)?;
+
+        // Reject fee-on-transfer / deflationary Token-2022 mints that break 1:1 backing
+        ctx.accounts.vault_token_account.reload()?;
+        let received = ctx
+            .accounts
+            .vault_token_account
+            .amount
+            .checked_sub(balance_before)
+            .ok_or(VaultError::CollateralInvariantViolated)?;
+        require!(received == amount, VaultError::CollateralInvariantViolated);
 
         emit!(CollateralDeposited {
             series: vault.series,
@@ -675,5 +688,50 @@ mod tests {
         // Violate conservation by inflating redeemed_amount
         vault.redeemed_amount = 300_000;
         assert!(vault.assert_conservation_invariant().is_err());
+    }
+
+    #[test]
+    fn test_vault_claimed_fees_cannot_exceed_accrued() {
+        let vault = VaultState {
+            series: Pubkey::new_unique(),
+            issuer: Pubkey::new_unique(),
+            core_authority: Pubkey::new_unique(),
+            collateral_mint: Pubkey::new_unique(),
+            vault_token_account: Pubkey::new_unique(),
+            deposited_amount: 1_000_000,
+            reserved_amount: 995_000,
+            redeemed_amount: 0,
+            refunded_amount: 0,
+            withdrawn_unused_amount: 0,
+            protocol_fees_accrued: 5_000,
+            protocol_fees_claimed: 5_001,
+            bump: 255,
+        };
+        assert!(vault.assert_conservation_invariant().is_err());
+    }
+
+    #[test]
+    fn test_vault_conservation_u64_max_boundary() {
+        let vault = VaultState {
+            series: Pubkey::new_unique(),
+            issuer: Pubkey::new_unique(),
+            core_authority: Pubkey::new_unique(),
+            collateral_mint: Pubkey::new_unique(),
+            vault_token_account: Pubkey::new_unique(),
+            deposited_amount: u64::MAX,
+            reserved_amount: u64::MAX - 100,
+            redeemed_amount: 50,
+            refunded_amount: 25,
+            withdrawn_unused_amount: 15,
+            protocol_fees_accrued: 10,
+            protocol_fees_claimed: 10,
+            bump: 254,
+        };
+        assert!(vault.assert_conservation_invariant().is_ok());
+
+        // Under-accounting by 1 unit must fail
+        let mut under = vault;
+        under.reserved_amount -= 1;
+        assert!(under.assert_conservation_invariant().is_err());
     }
 }

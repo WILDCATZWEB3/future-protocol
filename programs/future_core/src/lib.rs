@@ -28,6 +28,12 @@ use state::*;
 
 declare_id!("3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR");
 
+/// Derives the canonical future_core vault_authority PDA from the stored config bump.
+pub fn derive_vault_authority(bump: u8) -> Result<Pubkey> {
+    Pubkey::create_program_address(&[b"vault_authority", &[bump]], &crate::ID)
+        .map_err(|_| error!(FutureError::InvalidVaultAccount))
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct CreateSeriesParams {
     pub series_id: String,
@@ -118,6 +124,12 @@ pub mod future_core {
             validate_risk_classification(params.asset_type, params.risk_classification),
             FutureError::InvalidRiskClassification
         );
+        if params.asset_type == AssetType::Backed {
+            require!(
+                params.collateral_mint != Pubkey::default(),
+                FutureError::TokenMintMismatch
+            );
+        }
 
         let clock = Clock::get()?;
         require!(params.expiry_slot > clock.slot, FutureError::InvalidExpirySlot);
@@ -206,6 +218,9 @@ pub mod future_core {
                 || params.condition_reference == u8::MAX,
             FutureError::InvalidConditionIndex
         );
+        if params.settlement_policy == SettlementPolicy::ExtendExpiry {
+            require!(params.extension_slots > 0, FutureError::InvalidExpirySlot);
+        }
 
         let branch = &mut ctx.accounts.outcome_branch;
         branch.series = ctx.accounts.series.key();
@@ -241,8 +256,8 @@ pub mod future_core {
         );
         require!(params.total_supply > 0, FutureError::InvalidSupply);
         require!(
-            params.total_supply >= series.minted_supply,
-            FutureError::SupplyCapExceeded
+            series.minted_supply == 0,
+            FutureError::OutstandingClaimsRemain
         );
 
         let clock = Clock::get()?;
@@ -288,12 +303,16 @@ pub mod future_core {
             ctx.accounts.series.asset_type == AssetType::Backed,
             FutureError::NotBackedAsset
         );
+        let expected_auth = derive_vault_authority(ctx.accounts.config.vault_authority_bump)?;
         require!(
-            ctx.accounts.vault_state.series == ctx.accounts.series.key(),
+            ctx.accounts.vault_state.series == ctx.accounts.series.key()
+                && ctx.accounts.vault_state.key() == ctx.accounts.series.collateral_vault
+                && ctx.accounts.vault_state.core_authority == expected_auth,
             FutureError::InvalidVaultAccount
         );
         require!(
-            ctx.accounts.collateral_mint.key() == ctx.accounts.series.collateral_mint,
+            ctx.accounts.collateral_mint.key() == ctx.accounts.series.collateral_mint
+                && ctx.accounts.vault_state.collateral_mint == ctx.accounts.series.collateral_mint,
             FutureError::TokenMintMismatch
         );
 
@@ -322,6 +341,8 @@ pub mod future_core {
                 || series.settlement_status == SeriesStatus::Active,
             FutureError::SeriesNotActive
         );
+        let clock = Clock::get()?;
+        require!(clock.slot < series.expiry_slot, FutureError::SeriesExpired);
 
         let new_minted = series
             .minted_supply
@@ -344,10 +365,16 @@ pub mod future_core {
                 .vault_state
                 .as_ref()
                 .ok_or(FutureError::InvalidVaultAccount)?;
+            let expected_auth = derive_vault_authority(ctx.accounts.config.vault_authority_bump)?;
             require!(
                 vault_info.series == series.key()
-                    && vault_info.key() == series.collateral_vault,
+                    && vault_info.key() == series.collateral_vault
+                    && vault_info.core_authority == expected_auth,
                 FutureError::InvalidVaultAccount
+            );
+            require!(
+                vault_info.collateral_mint == series.collateral_mint,
+                FutureError::TokenMintMismatch
             );
             require!(
                 vault_info.reserved_amount >= new_outstanding,
@@ -414,8 +441,11 @@ pub mod future_core {
                 .vault_state
                 .as_ref()
                 .ok_or(FutureError::InvalidVaultAccount)?;
+            let expected_auth = derive_vault_authority(ctx.accounts.config.vault_authority_bump)?;
             require!(
-                vault.series == series.key() && vault.key() == series.collateral_vault,
+                vault.series == series.key()
+                    && vault.key() == series.collateral_vault
+                    && vault.core_authority == expected_auth,
                 FutureError::InvalidVaultAccount
             );
             require!(
@@ -460,6 +490,10 @@ pub mod future_core {
         if let Some(claim) = ctx.accounts.claim.as_deref_mut() {
             require!(claim.series == series.key(), FutureError::InvalidVaultAccount);
             require!(
+                claim.owner == ctx.accounts.holder.key(),
+                FutureError::InvalidClaimOwner
+            );
+            require!(
                 claim.status == ClaimStatus::Active,
                 FutureError::ClaimAlreadyConsumed
             );
@@ -494,6 +528,15 @@ pub mod future_core {
         outcome: bool,
     ) -> Result<()> {
         require!(!ctx.accounts.config.paused, FutureError::ProtocolPaused);
+        require!(
+            ctx.accounts.series.settlement_status == SeriesStatus::Active,
+            FutureError::SeriesNotActive
+        );
+        let clock = Clock::get()?;
+        require!(
+            clock.slot < ctx.accounts.series.expiry_slot,
+            FutureError::SeriesExpired
+        );
         let graph = &ctx.accounts.condition_graph;
         require!(
             condition_index < graph.condition_count,
@@ -546,7 +589,12 @@ pub mod future_core {
         );
 
         let node = graph.conditions[condition_index as usize];
+        require!(!node.verified, FutureError::ConditionAlreadyVerified);
         let clock = Clock::get()?;
+        require!(
+            clock.slot < ctx.accounts.series.expiry_slot,
+            FutureError::SeriesExpired
+        );
 
         let account_state_hash = if node.operator == ConditionOperator::AccountState {
             let target_info = ctx
@@ -615,6 +663,8 @@ pub mod future_core {
             series.settlement_status == SeriesStatus::Active,
             FutureError::SeriesNotActive
         );
+        let clock = Clock::get()?;
+        require!(clock.slot < series.expiry_slot, FutureError::SeriesExpired);
         require!(!series.has_active_branch, FutureError::BranchAlreadySelected);
 
         let branch = &mut ctx.accounts.outcome_branch;
@@ -746,40 +796,48 @@ pub mod future_core {
                     && vault_state.key() == series.collateral_vault,
                 FutureError::InvalidVaultAccount
             );
-
-            let vault_auth_bump = ctx.accounts.config.vault_authority_bump;
-            let auth_seeds: &[&[u8]] = &[b"vault_authority", &[vault_auth_bump]];
-            let signer_seeds = &[auth_seeds];
-
-            let cpi_accounts = VaultRedeem {
-                core_authority: ctx.accounts.vault_authority.to_account_info(),
-                vault_state: vault_state.to_account_info(),
-                collateral_mint: ctx
-                    .accounts
-                    .collateral_mint
-                    .as_ref()
-                    .ok_or(FutureError::TokenMintMismatch)?
-                    .to_account_info(),
-                vault_token_account: ctx
-                    .accounts
-                    .vault_token_account
-                    .as_ref()
-                    .ok_or(FutureError::InvalidVaultAccount)?
-                    .to_account_info(),
-                claimant_token_account: ctx
-                    .accounts
-                    .claimant_collateral_account
-                    .as_ref()
-                    .ok_or(FutureError::InvalidClaimOwner)?
-                    .to_account_info(),
-                token_program: ctx.accounts.collateral_token_program.to_account_info(),
-            };
-            let cpi_ctx = CpiContext::new_with_signer(
-                ctx.accounts.vault_program.to_account_info(),
-                cpi_accounts,
-                signer_seeds,
+            let collateral_mint = ctx
+                .accounts
+                .collateral_mint
+                .as_ref()
+                .ok_or(FutureError::TokenMintMismatch)?;
+            require!(
+                collateral_mint.key() == series.collateral_mint,
+                FutureError::TokenMintMismatch
             );
-            future_vault::cpi::process_redemption(cpi_ctx, net_payout, fee_amount)?;
+
+            // Skip vault CPI on zero-payout / dust redemptions so claims can still be burned
+            // and series can be closed without reverting on VaultError::ZeroAmount.
+            if gross_payout > 0 {
+                let vault_auth_bump = ctx.accounts.config.vault_authority_bump;
+                let auth_seeds: &[&[u8]] = &[b"vault_authority", &[vault_auth_bump]];
+                let signer_seeds = &[auth_seeds];
+
+                let cpi_accounts = VaultRedeem {
+                    core_authority: ctx.accounts.vault_authority.to_account_info(),
+                    vault_state: vault_state.to_account_info(),
+                    collateral_mint: collateral_mint.to_account_info(),
+                    vault_token_account: ctx
+                        .accounts
+                        .vault_token_account
+                        .as_ref()
+                        .ok_or(FutureError::InvalidVaultAccount)?
+                        .to_account_info(),
+                    claimant_token_account: ctx
+                        .accounts
+                        .claimant_collateral_account
+                        .as_ref()
+                        .ok_or(FutureError::InvalidClaimOwner)?
+                        .to_account_info(),
+                    token_program: ctx.accounts.collateral_token_program.to_account_info(),
+                };
+                let cpi_ctx = CpiContext::new_with_signer(
+                    ctx.accounts.vault_program.to_account_info(),
+                    cpi_accounts,
+                    signer_seeds,
+                );
+                future_vault::cpi::process_redemption(cpi_ctx, net_payout, fee_amount)?;
+            }
         }
 
         let receipt = &mut ctx.accounts.settlement_receipt;
@@ -828,13 +886,23 @@ pub mod future_core {
                 .outcome_branch
                 .as_ref()
                 .ok_or(FutureError::InvalidBranchId)?;
-            branch.branch_id == series.active_branch
+            let (expected_branch_pda, _) = Pubkey::find_program_address(
+                &[b"branch", series.key().as_ref(), &[series.active_branch]],
+                &crate::ID,
+            );
+            branch.key() == expected_branch_pda
+                && branch.series == series.key()
+                && branch.branch_id == series.active_branch
                 && branch.status == BranchStatus::Selected
                 && branch.settlement_policy == SettlementPolicy::RefundCollateral
         } else {
             false
         };
         require!(refund_allowed, FutureError::RefundNotAvailable);
+        require!(
+            ctx.accounts.vault_state.series == series.key(),
+            FutureError::InvalidVaultAccount
+        );
 
         require!(
             ctx.accounts.claimant_claim_token_account.owner == ctx.accounts.claimant.key(),
@@ -1099,7 +1167,7 @@ pub struct CreateSeries<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
@@ -1125,7 +1193,7 @@ pub struct AddOutcomeBranch<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     #[account(
         init,
@@ -1159,7 +1227,7 @@ pub struct UpdateDraftSeries<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 }
 
 #[derive(Accounts)]
@@ -1254,7 +1322,7 @@ pub struct ActivateSeries<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     pub vault_state: Option<Account<'info, VaultState>>,
 }
@@ -1315,7 +1383,7 @@ pub struct RegisterOracleResult<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     #[account(
         init_if_needed,
@@ -1347,7 +1415,7 @@ pub struct VerifyCondition<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     /// CHECK: Optional account whose raw data hash is compared for ACCOUNT_STATE conditions.
     pub target_state_account: Option<UncheckedAccount<'info>>,
@@ -1375,7 +1443,7 @@ pub struct SelectSettlementBranch<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 
     #[account(
         mut,
@@ -1518,7 +1586,7 @@ pub struct ExpireSeries<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 }
 
 #[derive(Accounts)]
@@ -1538,7 +1606,7 @@ pub struct CloseSeries<'info> {
         seeds = [b"conditions", series.key().as_ref()],
         bump = condition_graph.bump
     )]
-    pub condition_graph: Account<'info, ConditionGraph>,
+    pub condition_graph: Box<Account<'info, ConditionGraph>>,
 }
 
 #[derive(Accounts)]
@@ -1610,4 +1678,69 @@ pub struct ClaimProtocolFeesCore<'info> {
 
     pub collateral_token_program: Interface<'info, TokenInterface>,
     pub vault_program: Program<'info, FutureVault>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_derive_vault_authority_matches_pda() {
+        let (expected_pda, bump) = Pubkey::find_program_address(&[b"vault_authority"], &crate::ID);
+        let derived = derive_vault_authority(bump).unwrap();
+        assert_eq!(derived, expected_pda);
+
+        // Attacker wallet pubkey must never match canonical vault_authority
+        let attacker = Pubkey::new_unique();
+        assert_ne!(derived, attacker);
+    }
+
+    #[test]
+    fn test_refund_branch_pda_rejects_cross_series_spoofing() {
+        let series_a = Pubkey::new_unique();
+        let series_b = Pubkey::new_unique();
+        let (branch_a_pda, _) =
+            Pubkey::find_program_address(&[b"branch", series_a.as_ref(), &[0u8]], &crate::ID);
+        let (branch_b_pda, _) =
+            Pubkey::find_program_address(&[b"branch", series_b.as_ref(), &[0u8]], &crate::ID);
+        assert_ne!(branch_a_pda, branch_b_pda);
+    }
+
+    #[test]
+    fn test_dust_redemption_rounding_down_never_exceeds_backing() {
+        // 1000 holders redeeming 7 units each at 3333 bps (33.33%) with 250 bps fee
+        let total_supply: u64 = 7_000;
+        let mut total_released: u64 = 0;
+        for _ in 0..1_000 {
+            let gross = calculate_payout(7, 3_333).unwrap();
+            let (net, fee) = calculate_protocol_fee(gross, 250).unwrap();
+            assert_eq!(net + fee, gross);
+            total_released = total_released.checked_add(gross).unwrap();
+        }
+        // Aggregate payout must never exceed floor(total_supply * 3333 / 10000)
+        let whole_payout = calculate_payout(total_supply, 3_333).unwrap();
+        assert!(total_released <= whole_payout);
+        assert!(total_released <= total_supply);
+    }
+
+    #[test]
+    fn test_zero_payout_and_dust_amount_yields_zero_gross() {
+        assert_eq!(calculate_payout(1_000_000, 0).unwrap(), 0);
+        assert_eq!(calculate_payout(1, 5_000).unwrap(), 0);
+        let (net, fee) = calculate_protocol_fee(0, MAX_PROTOCOL_FEE_BPS).unwrap();
+        assert_eq!(net, 0);
+        assert_eq!(fee, 0);
+    }
+
+    #[test]
+    fn test_account_space_invariants() {
+        // Verify InitSpace fits well within Solana's 10KB CPI init limit
+        assert!(8 + FutureConfig::INIT_SPACE < 10_240);
+        assert!(8 + FutureSeries::INIT_SPACE < 10_240);
+        assert!(8 + FutureClaim::INIT_SPACE < 10_240);
+        assert!(8 + ConditionGraph::INIT_SPACE < 10_240);
+        assert!(8 + OutcomeBranch::INIT_SPACE < 10_240);
+        assert!(8 + OracleAttestation::INIT_SPACE < 10_240);
+        assert!(8 + SettlementReceipt::INIT_SPACE < 10_240);
+    }
 }

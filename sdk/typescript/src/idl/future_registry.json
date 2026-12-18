@@ -342,6 +342,12 @@
           "signer": true
         },
         {
+          "name": "series_account",
+          "docs": [
+            "carry the FutureSeries discriminator, and list issuer as its issuer."
+          ]
+        },
+        {
           "name": "series_metadata",
           "writable": true,
           "pda": {

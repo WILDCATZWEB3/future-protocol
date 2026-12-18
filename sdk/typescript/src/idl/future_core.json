@@ -2537,6 +2537,11 @@
       "code": 6037,
       "name": "InvalidStateAccount",
       "msg": "Target account missing or invalid for ACCOUNT_STATE condition"
+    },
+    {
+      "code": 6038,
+      "name": "ConditionAlreadyVerified",
+      "msg": "Condition has already been verified"
     }
   ],
   "types": [

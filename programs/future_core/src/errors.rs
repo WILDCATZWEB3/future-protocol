@@ -78,4 +78,6 @@ pub enum FutureError {
     MathOverflow,
     #[msg("Target account missing or invalid for ACCOUNT_STATE condition")]
     InvalidStateAccount,
+    #[msg("Condition has already been verified")]
+    ConditionAlreadyVerified,
 }

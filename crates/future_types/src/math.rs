@@ -116,4 +116,43 @@ mod tests {
             RiskClassification::UncollateralizedRight
         ));
     }
+
+    #[test]
+    fn test_prorata_rounding_down_solvency_invariant() {
+        // Splitting any supply S across N redeemers must NEVER pay out more than S
+        for supply in [1u64, 7, 99, 1_000, 10_003, 999_999] {
+            for payout_bps in [0u16, 1, 333, 3_333, 5_000, 9_999, 10_000] {
+                let mut sum_gross: u128 = 0;
+                let mut remaining = supply;
+                let mut chunk = 1u64;
+                while remaining > 0 {
+                    let take = chunk.min(remaining);
+                    let gross = calculate_payout(take, payout_bps).unwrap();
+                    let (net, fee) = calculate_protocol_fee(gross, 500).unwrap();
+                    assert_eq!(net + fee, gross);
+                    sum_gross += gross as u128;
+                    remaining -= take;
+                    chunk = chunk.saturating_mul(3).max(1);
+                }
+                let max_possible = calculate_payout(supply, payout_bps).unwrap() as u128;
+                assert!(sum_gross <= max_possible);
+                assert!(sum_gross <= supply as u128);
+            }
+        }
+    }
+
+    #[test]
+    fn test_backing_ratio_overflow_and_zero_liability() {
+        assert_eq!(calculate_backing_ratio_bps(1_000_000, 0).unwrap(), 10_000);
+        // u64::MAX * 10_000 / 1 overflows u64
+        assert_eq!(
+            calculate_backing_ratio_bps(u64::MAX, 1),
+            Err(MathError::Overflow)
+        );
+        // u64::MAX * 10_000 / u64::MAX == 10_000 (no overflow because u128 intermediate)
+        assert_eq!(
+            calculate_backing_ratio_bps(u64::MAX, u64::MAX).unwrap(),
+            10_000
+        );
+    }
 }

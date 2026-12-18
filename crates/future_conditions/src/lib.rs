@@ -226,4 +226,71 @@ mod tests {
             Err(ConditionValidationError::EmptyGraph)
         );
     }
+
+    #[test]
+    fn test_adversarial_condition_validation() {
+        // Too many conditions (> MAX_CONDITIONS)
+        let too_many = vec![slot_node(0, 10); MAX_CONDITIONS + 1];
+        assert_eq!(
+            validate_graph(ConditionCombinator::And, 0, &too_many),
+            Err(ConditionValidationError::TooManyConditions)
+        );
+
+        // Threshold == 0 must fail
+        assert_eq!(
+            validate_graph(ConditionCombinator::Threshold, 0, &[slot_node(0, 10)]),
+            Err(ConditionValidationError::InvalidThreshold)
+        );
+
+        // Default target account for AccountState must fail
+        let bad_acc = ConditionNode {
+            operator: ConditionOperator::AccountState,
+            target_account: Pubkey::default(),
+            ..Default::default()
+        };
+        assert_eq!(
+            validate_graph(ConditionCombinator::And, 0, &[bad_acc]),
+            Err(ConditionValidationError::InvalidTargetAccount)
+        );
+
+        // Default oracle authority for OracleVerified must fail
+        let bad_oracle = ConditionNode {
+            operator: ConditionOperator::OracleVerified,
+            oracle_authority: Pubkey::default(),
+            ..Default::default()
+        };
+        assert_eq!(
+            validate_graph(ConditionCombinator::And, 0, &[bad_oracle]),
+            Err(ConditionValidationError::InvalidOracleAuthority)
+        );
+
+        // Non-positive timestamp must fail
+        let bad_ts = ConditionNode {
+            operator: ConditionOperator::TimestampReached,
+            target_timestamp: 0,
+            ..Default::default()
+        };
+        assert_eq!(
+            validate_graph(ConditionCombinator::And, 0, &[bad_ts]),
+            Err(ConditionValidationError::InvalidTimestamp)
+        );
+
+        // Unverified false oracle outcome must not pass evaluate_node
+        let oracle_pk = Pubkey::new_unique();
+        let oracle_node = ConditionNode {
+            operator: ConditionOperator::OracleVerified,
+            oracle_authority: oracle_pk,
+            ..Default::default()
+        };
+        let false_ctx = EvalContext {
+            current_slot: 10,
+            current_timestamp: 1000,
+            account_state_hash: None,
+            oracle_attestation: Some((oracle_pk, false)),
+        };
+        assert!(!evaluate_node(&oracle_node, &false_ctx));
+
+        // Zero active count must never satisfy graph
+        assert!(!evaluate_graph_verified(ConditionCombinator::Or, 0, &[slot_node(0, 10)], 0));
+    }
 }

@@ -15,8 +15,14 @@ license = "Apache-2.0"
 
 [profile.release]
 overflow-checks = true
+opt-level = "z"
 lto = "fat"
 codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.release.package.future_core]
+opt-level = "s"
 
 [profile.release.build-override]
 opt-level = 3
