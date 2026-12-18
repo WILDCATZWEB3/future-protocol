@@ -26,17 +26,17 @@ const COLS = [
 
 export function Footer() {
   return (
-    <footer className="mt-20 border-t border-white/[0.07] bg-obsidian/60">
+    <footer className="mt-20 border-t border-line bg-obsidian">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3">
-              <LogoMark className="h-10 w-auto" />
-              <span className="font-display text-base font-semibold tracking-[0.2em] text-white">FUTURE</span>
+            <div className="flex items-center gap-2.5">
+              <LogoMark className="h-8 w-8 text-white" />
+              <span className="font-display text-[15px] font-semibold tracking-[0.14em] text-white">FUTURE</span>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate">
-              Programmable Future State Asset infrastructure on Solana. Issue, hold, transfer, and settle
-              claims that resolve through onchain conditions and program-controlled vaults.
+              FUTURE Protocol issues FSA-1 claims on Solana. Backed series keep their collateral in a
+              program vault, and each series settles according to the conditions set when it was created.
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <a
@@ -53,14 +53,14 @@ export function Footer() {
                 rel="noreferrer"
                 className="btn-secondary btn-sm"
               >
-                <BookOpen className="h-4 w-4" /> API Docs
+                <BookOpen className="h-4 w-4" /> API docs
               </a>
             </div>
           </div>
 
           {COLS.map((col) => (
             <div key={col.title} className="md:col-span-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate">{col.title}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate">{col.title}</p>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
@@ -74,7 +74,7 @@ export function Footer() {
           ))}
 
           <div className="md:col-span-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate">Developers</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate">Developers</p>
             <ul className="mt-4 space-y-2.5">
               <li>
                 <Link href="/developers" className="text-sm text-silver/85 transition hover:text-white">
@@ -107,10 +107,10 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-white/[0.06] pt-6 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} FUTURE Protocol. FSA-1 on Solana.</p>
           <p className="inline-flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="h-1.5 w-1.5 rounded-[1px] bg-emerald-400" />
             Running on Solana Devnet. Devnet assets have no real-world value.
           </p>
         </div>

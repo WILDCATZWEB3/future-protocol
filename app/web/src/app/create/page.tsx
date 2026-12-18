@@ -222,7 +222,7 @@ export default function CreateAssetPage() {
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-lavender-deep to-lavender transition-all duration-300"
+            className="h-full rounded-full bg-[#e6e8ec] transition-all duration-300"
             style={{ width: (step / STEPS.length) * 100 + "%" }}
           />
         </div>
@@ -242,7 +242,7 @@ export default function CreateAssetPage() {
                     type="button"
                     onClick={() => setStep(n)}
                     className={
-                      "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition " +
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition " +
                       (current ? "bg-lavender/10" : "hover:bg-white/[0.04]")
                     }
                   >
@@ -274,7 +274,7 @@ export default function CreateAssetPage() {
         {/* Step content */}
         <div className="lg:col-span-6">
           <div className="card p-5 sm:p-7">
-            <div className="mb-6 hidden items-center justify-between border-b border-white/[0.06] pb-5 lg:flex">
+            <div className="mb-6 hidden items-center justify-between border-b border-line pb-5 lg:flex">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-lavender">
                   Step {step} of {STEPS.length}
@@ -293,14 +293,14 @@ export default function CreateAssetPage() {
                   type="button"
                   onClick={() => setAssetType("backed")}
                   className={
-                    "w-full rounded-2xl border p-4 text-left transition sm:p-5 " +
+                    "w-full rounded-md border p-4 text-left transition sm:p-5 " +
                     (assetType === "backed"
                       ? "border-lavender/70 bg-lavender/[0.08] shadow-glow"
-                      : "border-white/[0.08] bg-panel/50 hover:border-white/20")
+                      : "border-line bg-panel/50 hover:border-white/20")
                   }
                 >
                   <div className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
                       <Shield className="h-[18px] w-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -330,14 +330,14 @@ export default function CreateAssetPage() {
                   type="button"
                   onClick={() => setAssetType("conditional")}
                   className={
-                    "w-full rounded-2xl border p-4 text-left transition sm:p-5 " +
+                    "w-full rounded-md border p-4 text-left transition sm:p-5 " +
                     (assetType === "conditional"
                       ? "border-lavender/70 bg-lavender/[0.08] shadow-glow"
-                      : "border-white/[0.08] bg-panel/50 hover:border-white/20")
+                      : "border-line bg-panel/50 hover:border-white/20")
                   }
                 >
                   <div className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-400/25 bg-amber-400/10 text-amber-300">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-amber-400/25 bg-amber-400/10 text-amber-300">
                       <AlertTriangle className="h-[18px] w-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -408,7 +408,7 @@ export default function CreateAssetPage() {
                   />
                   <span className="mt-1.5 block text-[11.5px] text-slate">Units, stored with 6 decimals.</span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-panel/50 p-3.5 sm:mt-7">
+                <label className="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-panel/50 p-3.5 sm:mt-7">
                   <input
                     type="checkbox"
                     checked={transferable}
@@ -439,13 +439,13 @@ export default function CreateAssetPage() {
                       type="button"
                       onClick={() => setOperator(val)}
                       className={
-                        "flex items-center gap-3 rounded-xl border p-3.5 text-left transition " +
+                        "flex items-center gap-3 rounded-md border p-3.5 text-left transition " +
                         (operator === val
                           ? "border-lavender/70 bg-lavender/[0.08]"
-                          : "border-white/[0.08] bg-panel/50 hover:border-white/20")
+                          : "border-line bg-panel/50 hover:border-white/20")
                       }
                     >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-obsidian/60 text-lavender">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-obsidian/60 text-lavender">
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -507,7 +507,7 @@ export default function CreateAssetPage() {
                   Branches lock permanently when the series activates. These are the defaults for this series:
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
+                  <div className="rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
                     <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-300">Branch 0 · Success</p>
                     <p className="mt-3 text-sm font-medium text-white">
                       {assetType === "backed" ? "Redeem collateral" : "Redeem right"}
@@ -515,7 +515,7 @@ export default function CreateAssetPage() {
                     <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-white">{payoutPct}%</p>
                     <p className="text-[12px] text-slate">of the configured payout</p>
                   </div>
-                  <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.05] p-4">
+                  <div className="rounded-md border border-amber-400/20 bg-amber-400/[0.05] p-4">
                     <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-amber-300">Branch 1 · Failure</p>
                     <p className="mt-3 text-sm font-medium text-white">
                       {assetType === "backed" ? "Refund collateral" : "Expire void"}
@@ -582,7 +582,7 @@ export default function CreateAssetPage() {
                         className={inputCls + " font-mono"}
                       />
                     </label>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
+                    <label className="flex cursor-pointer items-start gap-3 rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
                       <input
                         type="checkbox"
                         checked={collateralConfirmed}
@@ -596,7 +596,7 @@ export default function CreateAssetPage() {
                     </label>
                   </>
                 ) : (
-                  <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-5">
+                  <div className="rounded-md border border-amber-400/25 bg-amber-400/[0.07] p-5">
                     <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
                       <AlertTriangle className="h-4 w-4" />
                       Uncollateralized conditional asset
@@ -613,14 +613,14 @@ export default function CreateAssetPage() {
             {step === 7 && (
               <div className="space-y-4">
                 <p className="text-sm text-slate">Review the terms. Active series terms can&apos;t be changed later.</p>
-                <div className="rounded-2xl border border-white/[0.07] bg-panel/50 px-4 py-1.5">{summary}</div>
+                <div className="rounded-md border border-line bg-panel/50 px-4 py-1.5">{summary}</div>
               </div>
             )}
 
             {step === 8 && (
               <div className="space-y-5">
-                <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-panel/50 p-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-lavender/20 bg-lavender/10 text-lavender">
+                <div className="flex items-start gap-3 rounded-md border border-line bg-panel/50 p-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-lavender/20 bg-lavender/10 text-lavender">
                     <Wallet className="h-[18px] w-[18px]" />
                   </span>
                   <div className="min-w-0 text-[13px] leading-relaxed text-slate">
@@ -639,7 +639,7 @@ export default function CreateAssetPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.07] bg-obsidian/60 px-3 py-2">
+                <div className="rounded-md border border-line bg-obsidian/60 px-3 py-2">
                   <p className="px-0 font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate">Program</p>
                   <p className="break-all font-mono text-xs text-lavender">{PROGRAM_IDS.core}</p>
                 </div>
@@ -655,7 +655,7 @@ export default function CreateAssetPage() {
                 </button>
 
                 {txState === "confirmed" && txSig && (
-                  <div className="space-y-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.07] p-4">
+                  <div className="space-y-3 rounded-md border border-emerald-400/25 bg-emerald-400/[0.07] p-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-emerald-200">
                       <CheckCircle2 className="h-4 w-4" />
                       Confirmed onchain
@@ -673,14 +673,14 @@ export default function CreateAssetPage() {
                 )}
 
                 {txState === "failed" && txError && (
-                  <div className="break-words rounded-2xl border border-red-400/25 bg-red-400/[0.07] p-4 text-[13px] text-red-100">
+                  <div className="break-words rounded-md border border-red-400/25 bg-red-400/[0.07] p-4 text-[13px] text-red-100">
                     {txError}
                   </div>
                 )}
               </div>
             )}
 
-            <div className="mt-7 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-5">
+            <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-5">
               <button
                 type="button"
                 disabled={step === 1}
@@ -705,7 +705,7 @@ export default function CreateAssetPage() {
         {/* Live preview */}
         <aside className="lg:col-span-3">
           <div className="card sticky top-24 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate">Live preview</p>
               <span
                 className={
@@ -720,7 +720,7 @@ export default function CreateAssetPage() {
             </div>
             <div className="px-4 py-4">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-lavender/20 bg-lavender/10 font-mono text-[11px] font-semibold text-lavender">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-lavender/20 bg-lavender/10 font-mono text-[11px] font-semibold text-lavender">
                   {(symbol || "FSA").slice(0, 4).toUpperCase()}
                 </span>
                 <div className="min-w-0">

@@ -55,7 +55,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-base font-semibold text-white">Recent onchain activity</h2>
           <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate">Last 20 events</span>
         </div>

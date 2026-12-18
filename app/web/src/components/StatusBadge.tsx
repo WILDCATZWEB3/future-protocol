@@ -3,16 +3,16 @@ import React from "react";
 type Tone = "emerald" | "violet" | "amber" | "slate" | "red";
 
 const TONES: Record<Tone, string> = {
-  emerald: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300",
-  violet: "border-lavender/30 bg-lavender/10 text-lavender",
-  amber: "border-amber-400/25 bg-amber-400/10 text-amber-300",
-  slate: "border-white/10 bg-white/[0.04] text-silver",
-  red: "border-red-400/25 bg-red-400/10 text-red-300",
+  emerald: "border-emerald-400/20 text-emerald-300",
+  violet: "border-line text-silver",
+  amber: "border-amber-400/20 text-amber-300",
+  slate: "border-line text-silver",
+  red: "border-red-400/25 text-red-300",
 };
 
 const DOTS: Record<Tone, string> = {
   emerald: "bg-emerald-400",
-  violet: "bg-lavender",
+  violet: "bg-silver",
   amber: "bg-amber-400",
   slate: "bg-slate",
   red: "bg-red-400",
@@ -31,7 +31,6 @@ export function StatusBadge({
   children,
   tone,
   dot = false,
-  pulse = false,
   className = "",
 }: {
   children: React.ReactNode;
@@ -43,9 +42,9 @@ export function StatusBadge({
   const t = tone ?? toneForStatus(typeof children === "string" ? children : undefined);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] ${TONES[t]} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] ${TONES[t]} ${className}`}
     >
-      {dot && <span className={`h-1.5 w-1.5 rounded-full ${DOTS[t]} ${pulse ? "animate-pulse-dot" : ""}`} />}
+      {dot && <span className={`h-1.5 w-1.5 rounded-[1px] ${DOTS[t]}`} />}
       {children}
     </span>
   );

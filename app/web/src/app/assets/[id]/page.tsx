@@ -70,11 +70,6 @@ export default function AssetDetailPage() {
       </Link>
 
       <div className="card relative overflow-hidden p-5 sm:p-7">
-        <div
-          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64"
-          style={{ background: "radial-gradient(closest-side, rgba(139,92,246,0.18), transparent)" }}
-          aria-hidden="true"
-        />
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -133,7 +128,7 @@ export default function AssetDetailPage() {
               series.conditions.map((c: any) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-panel/50 px-4 py-3 text-[13px]"
+                  className="flex items-center justify-between gap-3 rounded-md border border-line bg-panel/50 px-4 py-3 text-[13px]"
                 >
                   <span className="font-mono text-white">
                     #{c.conditionIndex} · {c.operator}
@@ -158,7 +153,7 @@ export default function AssetDetailPage() {
               series.branches.map((b: any) => (
                 <div
                   key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-panel/50 px-4 py-3 text-[13px]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-panel/50 px-4 py-3 text-[13px]"
                 >
                   <span className="font-mono text-white">
                     Branch #{b.branchId} · {b.outcomeType} ({b.settlementPolicy})
@@ -183,7 +178,7 @@ export default function AssetDetailPage() {
           ) : (
             <div className="space-y-2 font-mono text-xs">
               {(series.receipts ?? []).map((r: any) => (
-                <div key={r.id} className="flex items-center justify-between gap-3 rounded-xl bg-panel/60 px-4 py-3">
+                <div key={r.id} className="flex items-center justify-between gap-3 rounded-md bg-panel/60 px-4 py-3">
                   <span className="min-w-0 truncate">
                     {r.status} · {shortAddr(r.claimant)} · {formatUnits(r.amount)}
                   </span>

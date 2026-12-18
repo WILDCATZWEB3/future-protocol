@@ -5,7 +5,6 @@ export function StatCard({
   label,
   value,
   hint,
-  icon: Icon,
   loading = false,
 }: {
   label: string;
@@ -15,19 +14,12 @@ export function StatCard({
   loading?: boolean;
 }) {
   return (
-    <div className="card relative overflow-hidden p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[12px] font-medium leading-snug text-slate sm:text-[13px]">{label}</p>
-        {Icon && (
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-panel text-lavender">
-            <Icon className="h-4 w-4" />
-          </span>
-        )}
-      </div>
+    <div className="border-l border-line px-4 py-1 sm:px-5">
+      <p className="text-[12px] font-medium leading-snug text-slate sm:text-[13px]">{label}</p>
       {loading ? (
-        <div className="mt-3 h-8 w-20 animate-pulse rounded-md bg-white/[0.06]" />
+        <div className="mt-3 h-8 w-20 animate-pulse rounded-sm bg-white/[0.06]" />
       ) : (
-        <p className="mt-3 truncate font-mono text-2xl font-semibold tabular-nums text-white sm:text-[28px]">
+        <p className="mt-2 truncate font-mono text-2xl font-medium tabular-nums text-white sm:text-[28px]">
           {value}
         </p>
       )}

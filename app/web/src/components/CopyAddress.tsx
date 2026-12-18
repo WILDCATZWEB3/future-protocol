@@ -40,7 +40,7 @@ export function CopyAddress({
 
   return (
     <div
-      className={`flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.07] bg-obsidian/60 px-3 py-2 ${className}`}
+      className={`flex min-w-0 items-center gap-2 rounded-md border border-line bg-obsidian/60 px-3 py-2 ${className}`}
     >
       {label && (
         <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-slate">{label}</span>

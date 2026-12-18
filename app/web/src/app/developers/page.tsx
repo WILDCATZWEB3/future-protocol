@@ -89,7 +89,7 @@ export default function DevelopersPage() {
         </div>
         <div className="mt-5 grid gap-3 lg:grid-cols-3">
           {PROGRAMS.map((p) => (
-            <div key={p.name} className="rounded-2xl border border-white/[0.07] bg-panel/50 p-4">
+            <div key={p.name} className="rounded-md border border-line bg-panel/50 p-4">
               <p className="font-mono text-sm font-medium text-white">{p.name}</p>
               <p className="mb-3 mt-1 text-[12.5px] text-slate">{p.desc}</p>
               <CopyAddress value={p.id} responsive />
@@ -99,7 +99,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="card overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-white/[0.06] px-5 py-4 sm:px-7">
+        <div className="flex items-center gap-2 border-b border-line px-5 py-4 sm:px-7">
           <Terminal className="h-4 w-4 text-lavender" />
           <h2 className="text-base font-semibold text-white">TypeScript SDK quickstart</h2>
         </div>
@@ -112,7 +112,7 @@ export default function DevelopersPage() {
         <section className="card p-5 sm:p-7 lg:col-span-5">
           <h2 className="text-base font-semibold text-white">REST indexer API</h2>
           <p className="mt-1 break-all font-mono text-xs text-slate">{API_URL}</p>
-          <ul className="mt-4 divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.07]">
+          <ul className="mt-4 divide-y divide-white/[0.05] overflow-hidden rounded-md border border-line">
             {ENDPOINTS.map(([m, p]) => (
               <li key={m + p} className="flex items-center gap-3 bg-panel/40 px-3.5 py-2.5 font-mono text-xs">
                 <span
@@ -136,7 +136,7 @@ export default function DevelopersPage() {
             {ERROR_CODES.map(([code, name, desc]) => (
               <li
                 key={code}
-                className="flex flex-col gap-1 rounded-xl border border-white/[0.06] bg-panel/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                className="flex flex-col gap-1 rounded-md border border-line bg-panel/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="font-mono text-xs text-lavender">
                   <span className="text-slate">{code}</span> · {name}

@@ -2,28 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Landmark,
-  GitBranch,
-  Coins,
-  Layers,
-  Activity,
-  Database,
-  Radio,
-  Boxes,
-  FileEdit,
-  CircleDollarSign,
-  Zap,
-  BadgeCheck,
-  CheckCircle2,
-  Code2,
-  BookOpen,
-  Terminal,
-} from "lucide-react";
-import { apiFetch, formatUnits, PROGRAM_IDS, SOLANA_NETWORK } from "@/lib/api";
-import { LogoMark } from "@/components/Logo";
+import { ArrowRight, ArrowUpRight, Boxes } from "lucide-react";
+import { apiFetch, formatUnits, PROGRAM_IDS, SOLANA_NETWORK, explorerAccountUrl } from "@/lib/api";
 import { CopyAddress } from "@/components/CopyAddress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
@@ -49,44 +29,36 @@ interface Health {
 }
 
 const PROGRAMS = [
-  { name: "future_core", id: PROGRAM_IDS.core, desc: "Series, claims, conditions, and settlement" },
-  { name: "future_vault", id: PROGRAM_IDS.vault, desc: "PDA collateral custody and release" },
-  { name: "future_registry", id: PROGRAM_IDS.registry, desc: "FSA-1 standard and version registry" },
+  { name: "future_core", id: PROGRAM_IDS.core, desc: "Series accounts, claims, conditions, and settlement" },
+  { name: "future_vault", id: PROGRAM_IDS.vault, desc: "Holds collateral for backed series in program-derived accounts" },
+  { name: "future_registry", id: PROGRAM_IDS.registry, desc: "Records the FSA-1 standard and its versions" },
 ];
 
-const BENTO = [
+const PARTS = [
   {
-    icon: Layers,
-    title: "FSA-1 Programmable Claims",
-    body: "Each series issues claims as tokens that carry their own settlement terms. Holders can transfer them freely before the outcome resolves.",
-    span: "lg:col-span-7",
+    title: "FSA-1 claims",
+    body: "A series issues claims as tokens. Each claim carries the series' settlement terms, and holders can transfer it until the series resolves.",
   },
   {
-    icon: Landmark,
-    title: "PDA Collateral Vaults",
-    body: "Backed series lock 100% of collateral in a program-derived vault before activation. Nobody holds the keys.",
-    span: "lg:col-span-5",
+    title: "Collateral vaults",
+    body: "A backed series has to be fully collateralized before it activates. The collateral sits in a vault owned by a program-derived address, so no wallet holds the keys.",
   },
   {
-    icon: GitBranch,
-    title: "Deterministic Condition Engine",
-    body: "Slot, timestamp, account-state, and authenticated oracle conditions decide which outcome branch settles.",
-    span: "lg:col-span-5",
+    title: "Conditions",
+    body: "A series can settle on a slot, a timestamp, the state of an account, or a signed oracle update. The program checks the condition and picks the outcome.",
   },
   {
-    icon: Coins,
-    title: "SPL and Token-2022 Ready",
-    body: "Collateral and claim mints use the Solana token standards, so assets work with existing wallets and explorers.",
-    span: "lg:col-span-7",
+    title: "Token standards",
+    body: "Collateral and claim mints use SPL Token or Token-2022, so claims show up in existing Solana wallets and explorers.",
   },
 ];
 
 const LIFECYCLE = [
-  { icon: FileEdit, name: "Draft", body: "Issuer defines terms, supply, and branches." },
-  { icon: CircleDollarSign, name: "Funded", body: "Collateral is deposited into the series vault." },
-  { icon: Zap, name: "Active", body: "Terms lock and claims are issued to holders." },
-  { icon: BadgeCheck, name: "Verified", body: "Conditions are checked against onchain state." },
-  { icon: CheckCircle2, name: "Settled", body: "Holders redeem, refund, or receive a receipt." },
+  { name: "Draft", body: "The issuer sets the terms, supply, and outcome branches." },
+  { name: "Funded", body: "Collateral is deposited into the series vault." },
+  { name: "Active", body: "Terms lock and claims are issued to holders." },
+  { name: "Verified", body: "The program checks the conditions against onchain state." },
+  { name: "Settled", body: "Holders redeem, get a refund, or receive a receipt." },
 ];
 
 const SDK_SNIPPET = [
@@ -99,13 +71,11 @@ const SDK_SNIPPET = [
 ].join("\n");
 
 function HealthRow({
-  icon: Icon,
   label,
   value,
   ok,
   pending,
 }: {
-  icon: React.ElementType;
   label: string;
   value: string;
   ok: boolean;
@@ -113,14 +83,11 @@ function HealthRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
-      <span className="flex items-center gap-2.5 text-[13px] text-silver/85">
-        <Icon className="h-4 w-4 text-slate" />
-        {label}
-      </span>
+      <span className="text-[13px] text-silver/85">{label}</span>
       <span className="flex items-center gap-2 font-mono text-xs tabular-nums text-white">
         {value}
         <span
-          className={"h-1.5 w-1.5 rounded-full " + (pending ? "bg-slate" : ok ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-amber-400")}
+          className={"h-1.5 w-1.5 rounded-[1px] " + (pending ? "bg-slate" : ok ? "bg-emerald-400" : "bg-amber-400")}
         />
       </span>
     </div>
@@ -156,122 +123,105 @@ export default function HomePage() {
   const apiOk = health?.status === "ok";
 
   return (
-    <div className="space-y-20 sm:space-y-28">
+    <div className="space-y-16 sm:space-y-24">
       {/* Hero */}
-      <section className="relative grid items-center gap-10 pt-2 lg:grid-cols-12 lg:gap-12 lg:pt-8">
+      <section className="grid gap-10 border-b border-line pb-12 pt-2 lg:grid-cols-12 lg:gap-12 lg:pb-16 lg:pt-6">
         <div className="lg:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] py-1 pl-1.5 pr-3.5 backdrop-blur">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-emerald-300">
-              <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-emerald-400" />
-              Live
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">
+            <span className="inline-flex items-center gap-2 text-silver">
+              <span className="h-1.5 w-1.5 rounded-[1px] bg-emerald-400" />
+              Live on Solana {SOLANA_NETWORK}
             </span>
-            <span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.16em] text-silver">
-              Solana {SOLANA_NETWORK} · FSA-1
-            </span>
-          </div>
+            <span className="text-line">/</span>
+            <span>FSA-1 standard</span>
+          </p>
 
-          <h1 className="mt-6 text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] text-white sm:text-6xl lg:text-[68px]">
-            Own What
-            <br className="hidden sm:block" />{" "}
-            <span className="bg-gradient-to-r from-white via-[#D9CCFF] to-lavender bg-clip-text text-transparent">
-              Comes Next.
-            </span>
+          <h1 className="mt-6 max-w-2xl text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-white sm:text-[56px] lg:text-[64px]">
+            Claims that settle by their own conditions.
           </h1>
 
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-slate sm:text-lg">
-            FUTURE is programmable settlement infrastructure on Solana for issuing, holding, and
-            settling claims that resolve through onchain conditions and collateralized vaults.
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-slate sm:text-[17px]">
+            FUTURE lets you issue claims on Solana that pay out when a set condition is met.
+            Backed series lock their collateral in a program vault until settlement.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href="/create" className="btn-accent w-full sm:w-auto">
-              Create Future Asset
+            <Link href="/create" className="btn-primary w-full sm:w-auto">
+              Create a series
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link href="/explore" className="btn-secondary w-full sm:w-auto">
-              Explore Series
+              Browse the registry
             </Link>
             <Link href="/developers" className="btn-ghost hidden sm:inline-flex">
-              <Code2 className="h-4 w-4" />
-              Developer Docs
+              Developer docs
             </Link>
           </div>
 
-          <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-white/[0.07] pt-6">
+          <dl className="mt-10 grid max-w-lg grid-cols-3 border-t border-line pt-6">
             {[
               ["3", "Anchor programs"],
-              ["2", "Asset classes"],
-              ["100%", "Vault backing, Type A"],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <dt className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">{v}</dt>
+              ["2", "Series classes"],
+              ["100%", "Collateral on backed series"],
+            ].map(([v, l], i) => (
+              <div key={l} className={i === 0 ? "pr-4" : "border-l border-line px-4"}>
+                <dt className="font-mono text-xl font-medium tabular-nums text-white sm:text-2xl">{v}</dt>
                 <dd className="mt-1 text-[12px] leading-snug text-slate">{l}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        {/* Telemetry card */}
-        <div className="relative lg:col-span-5">
-          <div
-            className="pointer-events-none absolute -inset-y-8 inset-x-0 -z-10"
-            style={{ background: "radial-gradient(closest-side, rgba(139,92,246,0.22), transparent 75%)" }}
-            aria-hidden="true"
-          />
+        {/* Telemetry */}
+        <div className="lg:col-span-5">
           <div className="card overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
-              <div className="flex items-center gap-3">
-                <LogoMark className="h-8 w-auto" />
-                <div>
-                  <p className="whitespace-nowrap text-sm font-semibold text-white">Protocol Telemetry</p>
-                  <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate">FSA-1 · Live</p>
-                </div>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+              <div>
+                <p className="text-sm font-medium text-white">Protocol status</p>
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate">Indexer and RPC</p>
               </div>
-              <StatusBadge tone={loading ? "slate" : apiOk ? "emerald" : "amber"} dot pulse={!loading && apiOk}>
+              <StatusBadge tone={loading ? "slate" : apiOk ? "emerald" : "amber"} dot>
                 {loading ? "Checking" : apiOk ? "Operational" : "Degraded"}
               </StatusBadge>
             </div>
 
-            <div className="divide-y divide-white/[0.05] px-5 py-1.5">
+            <div className="divide-y divide-line px-5 py-1">
               <HealthRow
-                icon={Activity}
                 label="Indexer API"
                 value={loading ? "…" : apiOk ? "Online" : "Offline"}
                 ok={apiOk}
                 pending={loading}
               />
               <HealthRow
-                icon={Database}
                 label="PostgreSQL"
                 value={health?.database?.status === "ok" ? "Healthy" : loading ? "…" : "Unknown"}
                 ok={health?.database?.status === "ok"}
                 pending={loading}
               />
               <HealthRow
-                icon={Radio}
-                label="Devnet RPC slot"
+                label={`${SOLANA_NETWORK === "devnet" ? "Devnet" : SOLANA_NETWORK} RPC slot`}
                 value={health?.rpc?.slot ? health.rpc.slot.toLocaleString("en-US") : loading ? "…" : "—"}
                 ok={health?.rpc?.status === "ok"}
                 pending={loading}
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-px border-y border-white/[0.07] bg-white/[0.05]">
+            <div className="grid grid-cols-3 gap-px border-y border-line bg-line">
               {[
-                ["Series", stats ? stats.totalSeries : "—"],
-                ["Claims", stats ? stats.totalClaims : "—"],
+                ["Series", stats ? stats.totalSeries.toLocaleString("en-US") : "—"],
+                ["Claims", stats ? stats.totalClaims.toLocaleString("en-US") : "—"],
                 ["Reserved", stats ? formatUnits(stats.totalBackedCollateral) : "—"],
               ].map(([l, v]) => (
                 <div key={String(l)} className="bg-surface px-4 py-3.5">
                   <p className="text-[11px] text-slate">{l}</p>
-                  <p className="mt-1 truncate font-mono text-lg font-semibold tabular-nums text-white">{v}</p>
+                  <p className="mt-1 truncate font-mono text-lg font-medium tabular-nums text-white">{v}</p>
                 </div>
               ))}
             </div>
 
             <div className="space-y-2 p-4">
-              <p className="px-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-slate">
-                Devnet programs
+              <p className="px-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate">
+                Programs
               </p>
               {PROGRAMS.map((p) => (
                 <CopyAddress key={p.name} label={p.name.replace("future_", "")} value={p.id} />
@@ -284,109 +234,79 @@ export default function HomePage() {
       {/* Metrics */}
       <section>
         <SectionHeading
-          eyebrow="Indexed protocol state"
-          title="Live metrics"
-          description="Counts come straight from the FUTURE indexer, which reads onchain accounts and transactions."
+          eyebrow="Indexed state"
+          title="Protocol totals"
+          description="Counts come from the FUTURE indexer, which reads onchain accounts and transactions."
           action={
             apiError ? (
               <StatusBadge tone="amber" dot>Indexer unreachable</StatusBadge>
             ) : (
-              <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-lavender hover:text-white">
+              <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-silver hover:text-white">
                 Open dashboard <ArrowUpRight className="h-4 w-4" />
               </Link>
             )
           }
         />
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatCard label="Total asset series" value={stats ? stats.totalSeries.toLocaleString("en-US") : "—"} icon={Boxes} loading={loading} />
-          <StatCard label="Active series" value={stats ? stats.activeSeries.toLocaleString("en-US") : "—"} icon={Zap} loading={loading} />
-          <StatCard label="Claims issued" value={stats ? stats.totalClaims.toLocaleString("en-US") : "—"} icon={Layers} loading={loading} />
+        <div className="grid grid-cols-2 gap-y-8 lg:grid-cols-4">
+          <StatCard label="Total series" value={stats ? stats.totalSeries.toLocaleString("en-US") : "—"} loading={loading} />
+          <StatCard label="Active series" value={stats ? stats.activeSeries.toLocaleString("en-US") : "—"} loading={loading} />
+          <StatCard label="Claims issued" value={stats ? stats.totalClaims.toLocaleString("en-US") : "—"} loading={loading} />
           <StatCard
             label="Reserved vault collateral"
             value={stats ? formatUnits(stats.totalBackedCollateral) : "—"}
-            icon={Landmark}
             loading={loading}
             hint="Normalized to 6 decimals"
           />
         </div>
       </section>
 
-      {/* Bento */}
+      {/* Architecture */}
       <section>
         <SectionHeading
-          eyebrow="Core architecture"
-          title="Built for claims that settle themselves"
-          description="Four pieces work together so a future claim can be issued, traded, and resolved without a trusted middleman holding the funds."
+          eyebrow="Design"
+          title="How a series is put together"
+          description="Four parts handle a claim from issuance through settlement. Funds stay in program accounts the whole time."
         />
-        <div className="grid gap-4 lg:grid-cols-12">
-          {BENTO.map((b, i) => {
-            const Icon = b.icon;
-            return (
-              <div key={b.title} className={"card relative overflow-hidden p-6 sm:p-7 " + b.span}>
-                <div
-                  className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full"
-                  style={{ background: "radial-gradient(closest-side, rgba(139,92,246,0.16), transparent)" }}
-                  aria-hidden="true"
-                />
-                <div className="relative flex items-center justify-between">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl border border-lavender/20 bg-lavender/10 text-lavender">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="font-mono text-xs text-slate/70">0{i + 1}</span>
-                </div>
-                <h3 className="relative mt-6 text-lg font-semibold text-white">{b.title}</h3>
-                <p className="relative mt-2 max-w-xl text-sm leading-relaxed text-slate">{b.body}</p>
+        <div className="grid gap-x-12 md:grid-cols-2">
+          {PARTS.map((b, i) => (
+            <div key={b.title} className="grid grid-cols-[2.5rem_1fr] gap-2 border-t border-line py-6">
+              <span className="pt-1 font-mono text-xs tabular-nums text-slate">0{i + 1}</span>
+              <div>
+                <h3 className="text-[17px] font-semibold text-white">{b.title}</h3>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate">{b.body}</p>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Lifecycle */}
       <section>
         <SectionHeading
-          eyebrow="Asset lifecycle"
+          eyebrow="Lifecycle"
           title="From draft to settlement"
-          description="Every series moves through the same states, and each transition is enforced by the program."
+          description="Every series moves through the same states. The program enforces each transition."
         />
-        <div className="card p-6 sm:p-8">
-          <ol className="relative grid gap-8 md:grid-cols-5 md:gap-4">
-            <span
-              className="absolute left-[21px] top-3 h-[calc(100%-2rem)] w-px bg-gradient-to-b from-lavender/60 via-lavender/30 to-emerald-400/50 md:left-0 md:top-[21px] md:h-px md:w-full md:bg-gradient-to-r"
-              aria-hidden="true"
-            />
-            {LIFECYCLE.map((s, i) => {
-              const Icon = s.icon;
-              const last = i === LIFECYCLE.length - 1;
-              return (
-                <li key={s.name} className="relative flex gap-4 md:flex-col md:gap-5">
-                  <span
-                    className={
-                      "relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-surface " +
-                      (last ? "border-emerald-400/40 text-emerald-300" : "border-lavender/35 text-lavender")
-                    }
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </span>
-                  <div className="pt-1 md:pt-0">
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-slate">Step 0{i + 1}</p>
-                    <h3 className="mt-1 text-base font-semibold text-white">{s.name}</h3>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-slate md:pr-4">{s.body}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        <ol className="divide-y divide-line border-y border-line md:grid md:grid-cols-5 md:divide-x md:divide-y-0">
+          {LIFECYCLE.map((s, i) => (
+            <li key={s.name} className="grid grid-cols-[2.5rem_1fr] gap-2 py-5 md:block md:px-5 md:py-6 md:first:pl-0">
+              <span className="pt-1 font-mono text-xs tabular-nums text-slate md:pt-0">0{i + 1}</span>
+              <div className="md:mt-4">
+                <h3 className="text-base font-semibold text-white">{s.name}</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-slate md:pr-2">{s.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* Recent series */}
       <section>
         <SectionHeading
           eyebrow="Registry"
-          title="Recent asset series"
+          title="Recent series"
           action={
-            <Link href="/explore" className="inline-flex items-center gap-1 text-sm text-lavender hover:text-white">
+            <Link href="/explore" className="inline-flex items-center gap-1 text-sm text-silver hover:text-white">
               View all series <ArrowUpRight className="h-4 w-4" />
             </Link>
           }
@@ -401,7 +321,7 @@ export default function HomePage() {
           <EmptyState
             icon={Boxes}
             title="No series indexed yet"
-            description="The registry is live on Devnet and waiting for its first FSA-1 series. Connect a wallet and issue one to see it here."
+            description="The registry is live on Devnet and has no FSA-1 series so far. Connect a wallet and issue one to see it here."
             actionLabel="Create the first series"
             actionHref="/create"
             secondaryLabel="Read the FSA-1 docs"
@@ -418,46 +338,47 @@ export default function HomePage() {
 
       {/* Developers */}
       <section>
-        <div className="card relative overflow-hidden">
-          <div
-            className="pointer-events-none absolute -left-20 top-0 h-72 w-72"
-            style={{ background: "radial-gradient(closest-side, rgba(139,92,246,0.18), transparent)" }}
-            aria-hidden="true"
-          />
-          <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12">
-            <div className="min-w-0 lg:col-span-5">
-              <p className="eyebrow">Developers</p>
-              <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">Verified Devnet programs</h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate sm:text-[15px]">
-                All three programs are deployed and initialized on Solana Devnet. Integrate with the
-                TypeScript SDK, the Anchor IDLs, or the REST indexer API.
-              </p>
-              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-                <Link href="/developers" className="btn-primary btn-sm">
-                  <Terminal className="h-4 w-4" /> SDK quickstart
-                </Link>
-                <a
-                  href="https://future-protocol-api.onrender.com/docs"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-secondary btn-sm"
-                >
-                  <BookOpen className="h-4 w-4" /> OpenAPI docs
-                </a>
-              </div>
-              <pre className="mt-6 overflow-x-auto rounded-xl border border-white/[0.07] bg-obsidian/80 p-4 font-mono text-[12px] leading-relaxed text-silver">
-                {SDK_SNIPPET}
-              </pre>
+        <SectionHeading
+          eyebrow="Developers"
+          title="Programs on Devnet"
+          description="All three programs are deployed and initialized on Solana Devnet. You can integrate through the TypeScript SDK, the Anchor IDLs, or the REST indexer API."
+        />
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <Link href="/developers" className="btn-secondary btn-sm">
+                SDK quickstart
+              </Link>
+              <a
+                href="https://future-protocol-api.onrender.com/docs"
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary btn-sm"
+              >
+                OpenAPI docs
+              </a>
             </div>
-            <div className="min-w-0 space-y-3 lg:col-span-7">
+            <pre className="mt-5 overflow-x-auto rounded-md border border-line bg-surface p-4 font-mono text-[12px] leading-relaxed text-silver">
+              {SDK_SNIPPET}
+            </pre>
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <div className="divide-y divide-line border-y border-line">
               {PROGRAMS.map((p) => (
-                <div key={p.name} className="rounded-2xl border border-white/[0.07] bg-panel/60 p-4">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <span className="font-mono text-sm font-medium text-white">{p.name}</span>
-                    <StatusBadge tone="emerald" dot>Deployed</StatusBadge>
+                <div key={p.name} className="py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <a
+                      href={explorerAccountUrl(p.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-mono text-sm font-medium text-white hover:underline"
+                    >
+                      {p.name}
+                    </a>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-emerald-300">Deployed</span>
                   </div>
-                  <p className="mb-3 text-[13px] text-slate">{p.desc}</p>
-                  <CopyAddress value={p.id} responsive className="bg-obsidian/70" />
+                  <p className="mt-1 text-[13px] text-slate">{p.desc}</p>
+                  <CopyAddress value={p.id} responsive className="mt-3" />
                 </div>
               ))}
             </div>
@@ -466,24 +387,18 @@ export default function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="card relative overflow-hidden px-6 py-12 text-center sm:py-16">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(40rem 18rem at 50% 120%, rgba(139,92,246,0.28), transparent 70%)" }}
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto flex max-w-xl flex-col items-center">
-          <LogoMark className="h-16 w-auto" />
-          <h2 className="mt-6 text-2xl font-semibold text-white sm:text-4xl">Issue your first Future Asset</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate sm:text-base">
-            Define the terms, fund the vault, and let the conditions decide the outcome.
+      <section className="flex flex-col gap-6 border-y border-line py-10 sm:flex-row sm:items-center sm:justify-between sm:py-12">
+        <div className="max-w-xl">
+          <h2 className="text-2xl font-semibold text-white sm:text-3xl">Issue a series on Devnet</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate sm:text-[15px]">
+            Set the terms, fund the vault, and let the conditions decide the outcome. Devnet assets have no real-world value.
           </p>
-          <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href="/create" className="btn-accent">
-              Create Future Asset <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href="/explore" className="btn-secondary">Explore Series</Link>
-          </div>
+        </div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Link href="/create" className="btn-primary">
+            Create a series <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/explore" className="btn-secondary">Browse the registry</Link>
         </div>
       </section>
     </div>

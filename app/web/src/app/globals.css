@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: dark;
+  --line: #23262d;
+  --line-soft: #1b1e23;
 }
 
 html {
@@ -12,16 +14,16 @@ html {
 }
 
 body {
-  background-color: #06070b;
-  color: #eef0f6;
+  background-color: #090a0c;
+  color: #eceef1;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 
 h1, h2, h3, .font-display {
-  font-family: var(--font-display), "Space Grotesk", var(--font-inter), sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display), "Inter", var(--font-inter), sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .tnum, .font-mono {
@@ -29,127 +31,106 @@ h1, h2, h3, .font-display {
 }
 
 ::selection {
-  background: rgba(139, 92, 246, 0.35);
+  background: rgba(236, 238, 241, 0.22);
   color: #fff;
-}
-
-/* Ambient page backdrop */
-.page-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 32rem at 12% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(44rem 28rem at 95% 4%, rgba(99, 102, 241, 0.09), transparent 60%),
-    #06070b;
-}
-.page-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 70%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 70%);
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-white/[0.08] bg-surface shadow-card;
+    @apply rounded-md border border-line bg-surface;
   }
   .card-hover {
-    @apply transition duration-200 hover:border-lavender/35 hover:bg-panel/60;
+    @apply transition-colors duration-150 hover:border-[#343941] hover:bg-panel;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 disabled:cursor-not-allowed disabled:opacity-50;
-    min-height: 44px;
+    @apply inline-flex items-center justify-center gap-2 rounded-[5px] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50;
+    min-height: 42px;
   }
   .btn-primary {
-    @apply btn bg-white text-obsidian hover:bg-silver;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 30px -14px rgba(255, 255, 255, 0.45);
+    @apply btn bg-[#f2f3f5] text-[#090a0c] hover:bg-white;
   }
   .btn-accent {
-    @apply btn text-white;
-    background: linear-gradient(180deg, #9b72f8 0%, #7c3aed 100%);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 12px 32px -12px rgba(139, 92, 246, 0.75);
-  }
-  .btn-accent:hover {
-    filter: brightness(1.08);
+    @apply btn bg-[#f2f3f5] text-[#090a0c] hover:bg-white;
   }
   .btn-secondary {
-    @apply btn border border-white/[0.1] bg-panel text-white hover:border-lavender/45 hover:bg-elevated;
+    @apply btn border border-line bg-transparent text-[#eceef1] hover:border-[#3a3f48] hover:bg-white/[0.03];
   }
   .btn-ghost {
-    @apply btn text-silver hover:bg-white/[0.05] hover:text-white;
+    @apply btn text-silver hover:bg-white/[0.04] hover:text-white;
   }
   .btn-sm {
-    min-height: 38px;
-    @apply px-3.5 text-[13px];
+    min-height: 36px;
+    @apply px-3 text-[13px];
   }
   .field {
-    @apply w-full rounded-xl border border-white/[0.09] bg-obsidian/70 px-3.5 text-sm text-white placeholder:text-slate/60 transition focus:border-lavender/70 focus:outline-none focus:ring-4 focus:ring-lavender/10;
-    min-height: 44px;
+    @apply w-full rounded-[5px] border border-line bg-[#0b0c0f] px-3.5 text-sm text-white placeholder:text-slate/60 transition-colors focus:border-[#4a505a] focus:outline-none focus:ring-2 focus:ring-white/[0.06];
+    min-height: 42px;
   }
   select.field {
     @apply appearance-none pr-9;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238A93A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B919C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
   }
   .label {
-    @apply block text-[13px] font-medium text-silver/85;
+    @apply block text-[13px] font-medium text-silver/90;
   }
   .eyebrow {
-    @apply font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-lavender;
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-slate;
   }
-  .logo-glow {
-    filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.45));
+  .hairline-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 25% 100%;
   }
 }
 
 input[type="checkbox"] {
-  accent-color: #8b5cf6;
+  accent-color: #eceef1;
   width: 16px;
   height: 16px;
 }
 
 /* Solana wallet adapter restyle */
 .wallet-adapter-button {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 12px !important;
+  background: #f2f3f5 !important;
+  border: 1px solid #f2f3f5 !important;
+  border-radius: 5px !important;
   font-family: var(--font-inter), Inter, sans-serif !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  height: 40px !important;
-  line-height: 40px !important;
+  height: 38px !important;
+  line-height: 36px !important;
   padding: 0 14px !important;
-  color: #f4f5f8 !important;
+  color: #090a0c !important;
   white-space: nowrap !important;
 }
 .wallet-adapter-button:not([disabled]):hover {
-  background: rgba(139, 92, 246, 0.14) !important;
-  border-color: rgba(167, 139, 250, 0.5) !important;
+  background: #ffffff !important;
+  border-color: #ffffff !important;
 }
 .wallet-adapter-button-trigger {
-  background: linear-gradient(180deg, #9b72f8 0%, #7c3aed 100%) !important;
-  border-color: rgba(167, 139, 250, 0.6) !important;
+  background: #16181c !important;
+  border-color: #2c3038 !important;
+  color: #eceef1 !important;
 }
 .wallet-adapter-button .wallet-adapter-button-start-icon,
 .wallet-adapter-button-start-icon {
   margin-right: 8px !important;
-  width: 20px !important;
+  width: 18px !important;
   display: inline-flex;
 }
 .wallet-adapter-modal-wrapper {
-  background: #0d1017 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0e1013 !important;
+  border: 1px solid #23262d;
   font-family: var(--font-inter), Inter, sans-serif !important;
 }
 .wallet-adapter-modal-title { font-family: var(--font-display), sans-serif !important; }
+.wallet-adapter-dropdown-list {
+  background: #0e1013 !important;
+  border: 1px solid #23262d;
+  border-radius: 6px !important;
+}
 
 @media (max-width: 420px) {
   .wallet-adapter-button {

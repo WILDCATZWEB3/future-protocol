@@ -49,7 +49,7 @@ export default function MyAssetsPage() {
       ) : (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex w-full gap-1 overflow-x-auto rounded-xl border border-white/[0.08] bg-surface p-1 sm:w-auto">
+            <div className="inline-flex w-full gap-1 overflow-x-auto rounded-md border border-line bg-surface p-1 sm:w-auto">
               {TABS.map((t) => (
                 <button
                   key={t}
@@ -86,7 +86,7 @@ export default function MyAssetsPage() {
                     <StatusBadge dot>{c.status}</StatusBadge>
                   </div>
                   <p className="mt-3 text-[15px] font-semibold text-white">{c.series?.name}</p>
-                  <div className="mt-4 border-t border-white/[0.06] pt-3">
+                  <div className="mt-4 border-t border-line pt-3">
                     <p className="text-xs text-slate">Amount</p>
                     <p className="mt-0.5 font-mono text-xl tabular-nums text-white">{formatUnits(c.amount)}</p>
                   </div>

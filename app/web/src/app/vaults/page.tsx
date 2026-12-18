@@ -59,7 +59,7 @@ export default function VaultsPage() {
           {/* Desktop table */}
           <div className="card hidden overflow-hidden md:block">
             <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-white/[0.07] bg-panel/40 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
+              <thead className="border-b border-line bg-panel/40 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
                 <tr>
                   <th className="px-5 py-3.5 font-medium">Series</th>
                   <th className="px-5 py-3.5 font-medium">Vault PDA</th>
@@ -105,7 +105,7 @@ export default function VaultsPage() {
                     {((v.backingRatioBps ?? 0) / 100).toFixed(2)}%
                   </span>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-3 text-xs">
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
                   {[
                     ["Deposited", v.depositedAmount, "text-white"],
                     ["Reserved", v.reservedAmount, "text-emerald-300"],

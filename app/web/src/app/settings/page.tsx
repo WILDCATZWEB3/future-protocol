@@ -22,7 +22,7 @@ function Section({
   return (
     <section className="card p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-lavender/20 bg-lavender/10 text-lavender">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-lavender/20 bg-lavender/10 text-lavender">
           <Icon className="h-[18px] w-[18px]" />
         </span>
         <div>
@@ -45,10 +45,10 @@ function Toggle({
   label: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-panel/40 px-4 py-3">
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-md border border-line bg-panel/40 px-4 py-3">
       <span className="text-[13px] leading-snug text-silver">{label}</span>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="relative h-6 w-11 shrink-0 rounded-full bg-white/[0.1] transition peer-checked:bg-lavender-deep after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+      <span className="relative h-6 w-11 shrink-0 rounded-full bg-white/[0.1] transition peer-checked:bg-[#5b6270] after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
     </label>
   );
 }
@@ -84,7 +84,7 @@ export default function SettingsPage() {
             </button>
           </>
         ) : (
-          <p className="rounded-xl border border-dashed border-white/[0.1] px-4 py-4 text-[13px] text-slate">
+          <p className="rounded-md border border-dashed border-white/[0.1] px-4 py-4 text-[13px] text-slate">
             No wallet connected. Use the wallet button in the top bar to connect Phantom or Solflare.
           </p>
         )}
