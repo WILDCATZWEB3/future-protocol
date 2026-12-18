@@ -1,0 +1,3802 @@
+{
+  "address": "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR",
+  "metadata": {
+    "name": "future_core",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "activate_series",
+      "docs": [
+        "6. Activates a DRAFT series. Backed series MUST have 100% collateral reserved first."
+      ],
+      "discriminator": [
+        159,
+        145,
+        128,
+        215,
+        2,
+        13,
+        144,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "add_outcome_branch",
+      "docs": [
+        "Adds a predefined outcome branch while the series is still in DRAFT status."
+      ],
+      "discriminator": [
+        162,
+        43,
+        41,
+        240,
+        43,
+        152,
+        186,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_branch",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "AddBranchParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "claim_protocol_fees",
+      "docs": [
+        "18. Claims accrued protocol fees from a series vault to the configured protocol treasury."
+      ],
+      "discriminator": [
+        34,
+        142,
+        219,
+        112,
+        109,
+        54,
+        133,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true
+        },
+        {
+          "name": "treasury_token_account",
+          "writable": true
+        },
+        {
+          "name": "collateral_token_program"
+        },
+        {
+          "name": "vault_program",
+          "address": "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "close_series",
+      "docs": [
+        "14. Closes a DRAFT (unminted) or fully settled/expired series with zero outstanding claims."
+      ],
+      "discriminator": [
+        141,
+        153,
+        5,
+        139,
+        18,
+        10,
+        236,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_series",
+      "docs": [
+        "2. Creates a new FSA-1 series in DRAFT state along with its claim mint and ConditionGraph."
+      ],
+      "discriminator": [
+        181,
+        9,
+        52,
+        120,
+        197,
+        221,
+        42,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "arg",
+                "path": "params.series_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "claim_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  97,
+                  105,
+                  109,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "CreateSeriesParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "deposit_collateral",
+      "docs": [
+        "4. Deposits collateral into the series vault via CPI to future_vault."
+      ],
+      "discriminator": [
+        156,
+        131,
+        142,
+        116,
+        146,
+        247,
+        162,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "depositor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "depositor_token_account",
+          "writable": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "vault_program",
+          "address": "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "expire_series",
+      "docs": [
+        "13. Marks an ACTIVE series EXPIRED once clock.slot >= expiry_slot."
+      ],
+      "discriminator": [
+        45,
+        162,
+        105,
+        98,
+        44,
+        21,
+        171,
+        127
+      ],
+      "accounts": [
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_protocol",
+      "docs": [
+        "1. Initializes global FUTURE protocol configuration."
+      ],
+      "discriminator": [
+        188,
+        233,
+        252,
+        106,
+        134,
+        146,
+        202,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        },
+        {
+          "name": "protocol_fee_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "mint_claim",
+      "docs": [
+        "5. Mints FSA-1 claim tokens and records a FutureClaim account."
+      ],
+      "discriminator": [
+        143,
+        152,
+        23,
+        106,
+        133,
+        56,
+        22,
+        48
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "claim_mint",
+          "writable": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "recipient_token_account",
+          "writable": true
+        },
+        {
+          "name": "claim",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  97,
+                  105,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "arg",
+                "path": "claim_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "optional": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "claim_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "pause_protocol",
+      "docs": [
+        "15. Pauses the protocol (emergency circuit breaker, authority only)."
+      ],
+      "discriminator": [
+        144,
+        95,
+        0,
+        107,
+        119,
+        39,
+        248,
+        141
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "redeem_claim",
+      "docs": [
+        "11. Redeems claim tokens under a selected redeem settlement branch.",
+        "Burns tokens, creates an immutable SettlementReceipt PDA, and releases vault collateral."
+      ],
+      "discriminator": [
+        136,
+        107,
+        133,
+        4,
+        176,
+        107,
+        153,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "claimant",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_branch"
+        },
+        {
+          "name": "claim_mint",
+          "writable": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "claimant_claim_token_account",
+          "writable": true
+        },
+        {
+          "name": "settlement_receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "claimant"
+              },
+              {
+                "kind": "arg",
+                "path": "transaction_nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "collateral_mint",
+          "optional": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "claimant_collateral_account",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "collateral_token_program"
+        },
+        {
+          "name": "vault_program",
+          "address": "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "transaction_nonce",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "refund_claim",
+      "docs": [
+        "12. Refunds collateral to a claim holder on failure branch or expired-refund series."
+      ],
+      "discriminator": [
+        157,
+        23,
+        164,
+        146,
+        176,
+        53,
+        147,
+        143
+      ],
+      "accounts": [
+        {
+          "name": "claimant",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_branch",
+          "optional": true
+        },
+        {
+          "name": "claim_mint",
+          "writable": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "claimant_claim_token_account",
+          "writable": true
+        },
+        {
+          "name": "settlement_receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "claimant"
+              },
+              {
+                "kind": "arg",
+                "path": "transaction_nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true
+        },
+        {
+          "name": "claimant_collateral_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "collateral_token_program"
+        },
+        {
+          "name": "vault_program",
+          "address": "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "transaction_nonce",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "register_oracle_result",
+      "docs": [
+        "8. Registers an authenticated, replay-protected external oracle attestation."
+      ],
+      "discriminator": [
+        37,
+        59,
+        156,
+        169,
+        220,
+        134,
+        200,
+        78
+      ],
+      "accounts": [
+        {
+          "name": "oracle_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_attestation",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "condition_index",
+          "type": "u8"
+        },
+        {
+          "name": "nonce",
+          "type": "u64"
+        },
+        {
+          "name": "outcome",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "select_settlement_branch",
+      "docs": [
+        "10. Selects an outcome branch once its condition (or graph combinator) is verified."
+      ],
+      "discriminator": [
+        27,
+        170,
+        16,
+        54,
+        51,
+        138,
+        147,
+        145
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_branch",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "branch_id",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "transfer_claim",
+      "docs": [
+        "7. Transfers claim tokens atomically between wallets when permitted by policy.",
+        "Ownership is verified directly from the SPL token account at execution time."
+      ],
+      "discriminator": [
+        190,
+        229,
+        135,
+        67,
+        144,
+        145,
+        202,
+        253
+      ],
+      "accounts": [
+        {
+          "name": "holder",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "claim_mint",
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "from_token_account",
+          "writable": true
+        },
+        {
+          "name": "to_token_account",
+          "writable": true
+        },
+        {
+          "name": "claim",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "unpause_protocol",
+      "docs": [
+        "16. Unpauses the protocol (authority only)."
+      ],
+      "discriminator": [
+        183,
+        154,
+        5,
+        183,
+        105,
+        76,
+        87,
+        18
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_draft_series",
+      "docs": [
+        "3. Updates terms of a DRAFT series. Strictly rejected once ACTIVE."
+      ],
+      "discriminator": [
+        77,
+        47,
+        226,
+        53,
+        76,
+        155,
+        155,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdateDraftSeriesParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "verify_condition",
+      "docs": [
+        "9. Deterministically verifies a single condition node onchain."
+      ],
+      "discriminator": [
+        133,
+        165,
+        140,
+        109,
+        143,
+        87,
+        196,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "verifier",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_graph",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "target_state_account",
+          "optional": true
+        },
+        {
+          "name": "oracle_attestation",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "condition_index",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_unused_collateral",
+      "docs": [
+        "17. Withdraws unused collateral back to the issuer ONLY when outstanding_supply == 0",
+        "and the series is SETTLED, EXPIRED, or CLOSED."
+      ],
+      "discriminator": [
+        38,
+        77,
+        55,
+        204,
+        47,
+        105,
+        241,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "series"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series.issuer",
+                "account": "FutureSeries"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "FutureSeries"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true
+        },
+        {
+          "name": "issuer_token_account",
+          "writable": true
+        },
+        {
+          "name": "collateral_token_program"
+        },
+        {
+          "name": "vault_program",
+          "address": "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "ConditionGraph",
+      "discriminator": [
+        22,
+        252,
+        157,
+        149,
+        112,
+        171,
+        189,
+        111
+      ]
+    },
+    {
+      "name": "FutureClaim",
+      "discriminator": [
+        162,
+        120,
+        167,
+        42,
+        102,
+        154,
+        140,
+        111
+      ]
+    },
+    {
+      "name": "FutureConfig",
+      "discriminator": [
+        190,
+        240,
+        12,
+        184,
+        91,
+        13,
+        21,
+        161
+      ]
+    },
+    {
+      "name": "FutureSeries",
+      "discriminator": [
+        30,
+        13,
+        46,
+        145,
+        2,
+        203,
+        102,
+        254
+      ]
+    },
+    {
+      "name": "OracleAttestation",
+      "discriminator": [
+        14,
+        90,
+        51,
+        239,
+        101,
+        104,
+        147,
+        12
+      ]
+    },
+    {
+      "name": "OutcomeBranch",
+      "discriminator": [
+        182,
+        48,
+        252,
+        82,
+        36,
+        35,
+        145,
+        94
+      ]
+    },
+    {
+      "name": "SettlementReceipt",
+      "discriminator": [
+        52,
+        249,
+        252,
+        121,
+        4,
+        232,
+        187,
+        4
+      ]
+    },
+    {
+      "name": "VaultState",
+      "discriminator": [
+        228,
+        196,
+        82,
+        165,
+        98,
+        210,
+        235,
+        152
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BranchAdded",
+      "discriminator": [
+        139,
+        63,
+        149,
+        238,
+        155,
+        127,
+        28,
+        169
+      ]
+    },
+    {
+      "name": "ClaimMinted",
+      "discriminator": [
+        240,
+        30,
+        197,
+        250,
+        193,
+        84,
+        125,
+        169
+      ]
+    },
+    {
+      "name": "ClaimSettled",
+      "discriminator": [
+        144,
+        220,
+        131,
+        115,
+        8,
+        187,
+        224,
+        236
+      ]
+    },
+    {
+      "name": "ClaimTransferred",
+      "discriminator": [
+        29,
+        3,
+        251,
+        93,
+        17,
+        233,
+        35,
+        36
+      ]
+    },
+    {
+      "name": "ConditionVerified",
+      "discriminator": [
+        104,
+        152,
+        245,
+        34,
+        166,
+        181,
+        112,
+        157
+      ]
+    },
+    {
+      "name": "OracleResultRegistered",
+      "discriminator": [
+        73,
+        210,
+        220,
+        238,
+        36,
+        246,
+        138,
+        248
+      ]
+    },
+    {
+      "name": "ProtocolInitialized",
+      "discriminator": [
+        173,
+        122,
+        168,
+        254,
+        9,
+        118,
+        76,
+        132
+      ]
+    },
+    {
+      "name": "ProtocolPauseChanged",
+      "discriminator": [
+        67,
+        33,
+        235,
+        73,
+        71,
+        124,
+        172,
+        110
+      ]
+    },
+    {
+      "name": "SeriesActivated",
+      "discriminator": [
+        63,
+        248,
+        117,
+        9,
+        243,
+        164,
+        151,
+        24
+      ]
+    },
+    {
+      "name": "SeriesClosed",
+      "discriminator": [
+        97,
+        146,
+        166,
+        119,
+        177,
+        104,
+        132,
+        53
+      ]
+    },
+    {
+      "name": "SeriesCreated",
+      "discriminator": [
+        2,
+        164,
+        54,
+        38,
+        24,
+        181,
+        233,
+        180
+      ]
+    },
+    {
+      "name": "SeriesExpired",
+      "discriminator": [
+        214,
+        143,
+        122,
+        250,
+        38,
+        209,
+        25,
+        207
+      ]
+    },
+    {
+      "name": "SeriesUpdated",
+      "discriminator": [
+        212,
+        174,
+        190,
+        91,
+        113,
+        247,
+        228,
+        63
+      ]
+    },
+    {
+      "name": "SettlementBranchSelected",
+      "discriminator": [
+        102,
+        173,
+        203,
+        145,
+        41,
+        114,
+        97,
+        220
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ProtocolPaused",
+      "msg": "Protocol is currently paused"
+    },
+    {
+      "code": 6001,
+      "name": "UnauthorizedAuthority",
+      "msg": "Unauthorized protocol authority"
+    },
+    {
+      "code": 6002,
+      "name": "UnauthorizedIssuer",
+      "msg": "Unauthorized series issuer"
+    },
+    {
+      "code": 6003,
+      "name": "FeeTooHigh",
+      "msg": "Protocol fee exceeds maximum allowed basis points (500 bps)"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidSeriesId",
+      "msg": "Invalid series identifier (must be 3-64 lowercase alphanumeric/hyphen chars)"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidMetadata",
+      "msg": "Invalid series name or symbol"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidSupply",
+      "msg": "Total supply must be greater than zero"
+    },
+    {
+      "code": 6007,
+      "name": "InvalidRiskClassification",
+      "msg": "Risk classification does not match asset type"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidExpirySlot",
+      "msg": "Expiry slot must be strictly in the future"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidConditionGraph",
+      "msg": "Invalid condition graph configuration"
+    },
+    {
+      "code": 6010,
+      "name": "SeriesNotDraft",
+      "msg": "Series is not in DRAFT status; terms are immutable once active"
+    },
+    {
+      "code": 6011,
+      "name": "SeriesNotActive",
+      "msg": "Series is not in ACTIVE status"
+    },
+    {
+      "code": 6012,
+      "name": "SeriesNotSettled",
+      "msg": "Series is not in SETTLED status"
+    },
+    {
+      "code": 6013,
+      "name": "RefundNotAvailable",
+      "msg": "Series is not eligible for refund"
+    },
+    {
+      "code": 6014,
+      "name": "SeriesExpired",
+      "msg": "Series has expired"
+    },
+    {
+      "code": 6015,
+      "name": "SeriesNotExpired",
+      "msg": "Series has not yet reached expiry slot"
+    },
+    {
+      "code": 6016,
+      "name": "InsufficientCollateral",
+      "msg": "Insufficient collateral deposited in vault to cover liability"
+    },
+    {
+      "code": 6017,
+      "name": "SupplyCapExceeded",
+      "msg": "Minting exceeds total configured claim supply"
+    },
+    {
+      "code": 6018,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    },
+    {
+      "code": 6019,
+      "name": "NonTransferable",
+      "msg": "Claims for this series are non-transferable"
+    },
+    {
+      "code": 6020,
+      "name": "ClaimAlreadyConsumed",
+      "msg": "Claim has already been consumed or expired"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidConditionIndex",
+      "msg": "Condition index out of bounds"
+    },
+    {
+      "code": 6022,
+      "name": "ConditionNotSatisfied",
+      "msg": "Condition is not yet satisfied"
+    },
+    {
+      "code": 6023,
+      "name": "UnauthorizedOracle",
+      "msg": "Invalid oracle authority for this condition"
+    },
+    {
+      "code": 6024,
+      "name": "OracleReplayDetected",
+      "msg": "Oracle nonce must strictly increase (replay detected)"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidBranchId",
+      "msg": "Branch ID exceeds maximum allowed branches (0..3)"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidPayoutBps",
+      "msg": "Payout basis points must be between 0 and 10000"
+    },
+    {
+      "code": 6027,
+      "name": "BranchAlreadySelected",
+      "msg": "Settlement branch already selected"
+    },
+    {
+      "code": 6028,
+      "name": "DelayAlreadyUsed",
+      "msg": "Delay extension has already been used"
+    },
+    {
+      "code": 6029,
+      "name": "InvalidSettlementPolicy",
+      "msg": "Selected branch does not support this settlement operation"
+    },
+    {
+      "code": 6030,
+      "name": "InvalidVaultAccount",
+      "msg": "Vault does not belong to this series"
+    },
+    {
+      "code": 6031,
+      "name": "TokenMintMismatch",
+      "msg": "Token mint mismatch"
+    },
+    {
+      "code": 6032,
+      "name": "InvalidClaimOwner",
+      "msg": "Claimant does not own the provided claim token account"
+    },
+    {
+      "code": 6033,
+      "name": "InvalidTreasuryAccount",
+      "msg": "Treasury token account owner does not match protocol treasury"
+    },
+    {
+      "code": 6034,
+      "name": "OutstandingClaimsRemain",
+      "msg": "Cannot close series or withdraw unused collateral while claims are outstanding"
+    },
+    {
+      "code": 6035,
+      "name": "NotBackedAsset",
+      "msg": "Operation only valid for backed assets"
+    },
+    {
+      "code": 6036,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow or underflow"
+    },
+    {
+      "code": 6037,
+      "name": "InvalidStateAccount",
+      "msg": "Target account missing or invalid for ACCOUNT_STATE condition"
+    }
+  ],
+  "types": [
+    {
+      "name": "AddBranchParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_type",
+            "type": {
+              "defined": {
+                "name": "OutcomeType"
+              }
+            }
+          },
+          {
+            "name": "condition_reference",
+            "type": "u8"
+          },
+          {
+            "name": "settlement_policy",
+            "type": {
+              "defined": {
+                "name": "SettlementPolicy"
+              }
+            }
+          },
+          {
+            "name": "payout_bps",
+            "type": "u16"
+          },
+          {
+            "name": "extension_slots",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AssetType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Backed"
+          },
+          {
+            "name": "Conditional"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BranchAdded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_type",
+            "type": {
+              "defined": {
+                "name": "OutcomeType"
+              }
+            }
+          },
+          {
+            "name": "settlement_policy",
+            "type": {
+              "defined": {
+                "name": "SettlementPolicy"
+              }
+            }
+          },
+          {
+            "name": "payout_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BranchStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Selected"
+          },
+          {
+            "name": "Inactive"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimMinted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "claim",
+            "type": "pubkey"
+          },
+          {
+            "name": "claim_id",
+            "type": "u64"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimant",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "payout_net",
+            "type": "u64"
+          },
+          {
+            "name": "fee_amount",
+            "type": "u64"
+          },
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "transaction_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ReceiptStatus"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Redeemed"
+          },
+          {
+            "name": "Refunded"
+          },
+          {
+            "name": "Expired"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "from",
+            "type": "pubkey"
+          },
+          {
+            "name": "to",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionCombinator",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "And"
+          },
+          {
+            "name": "Or"
+          },
+          {
+            "name": "Threshold"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionGraph",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "combinator",
+            "type": {
+              "defined": {
+                "name": "ConditionCombinator"
+              }
+            }
+          },
+          {
+            "name": "threshold",
+            "type": "u8"
+          },
+          {
+            "name": "condition_count",
+            "type": "u8"
+          },
+          {
+            "name": "conditions",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "ConditionNode"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "active_branch",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "SeriesStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionNode",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": "u8"
+          },
+          {
+            "name": "operator",
+            "type": {
+              "defined": {
+                "name": "ConditionOperator"
+              }
+            }
+          },
+          {
+            "name": "target_slot",
+            "type": "u64"
+          },
+          {
+            "name": "target_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "target_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "expected_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "oracle_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "verified",
+            "type": "bool"
+          },
+          {
+            "name": "verified_at_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionOperator",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Before"
+          },
+          {
+            "name": "After"
+          },
+          {
+            "name": "SlotReached"
+          },
+          {
+            "name": "TimestampReached"
+          },
+          {
+            "name": "AccountState"
+          },
+          {
+            "name": "OracleVerified"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionVerified",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "condition_index",
+            "type": "u8"
+          },
+          {
+            "name": "verified_at_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateSeriesParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series_id",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "asset_type",
+            "type": {
+              "defined": {
+                "name": "AssetType"
+              }
+            }
+          },
+          {
+            "name": "risk_classification",
+            "type": {
+              "defined": {
+                "name": "RiskClassification"
+              }
+            }
+          },
+          {
+            "name": "transferable",
+            "type": "bool"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          },
+          {
+            "name": "expiration_policy",
+            "type": {
+              "defined": {
+                "name": "ExpirationPolicy"
+              }
+            }
+          },
+          {
+            "name": "combinator",
+            "type": {
+              "defined": {
+                "name": "ConditionCombinator"
+              }
+            }
+          },
+          {
+            "name": "threshold",
+            "type": "u8"
+          },
+          {
+            "name": "conditions",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "ConditionNode"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExpirationPolicy",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Refund"
+          },
+          {
+            "name": "ExpireVoid"
+          },
+          {
+            "name": "FallbackBranch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FutureClaim",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "claim_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ClaimStatus"
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FutureConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "protocol_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "vault_authority_bump",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FutureSeries",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "series_id",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "asset_type",
+            "type": {
+              "defined": {
+                "name": "AssetType"
+              }
+            }
+          },
+          {
+            "name": "risk_classification",
+            "type": {
+              "defined": {
+                "name": "RiskClassification"
+              }
+            }
+          },
+          {
+            "name": "transferable",
+            "type": "bool"
+          },
+          {
+            "name": "claim_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "minted_supply",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding_supply",
+            "type": "u64"
+          },
+          {
+            "name": "redeemed_supply",
+            "type": "u64"
+          },
+          {
+            "name": "refunded_supply",
+            "type": "u64"
+          },
+          {
+            "name": "settlement_status",
+            "type": {
+              "defined": {
+                "name": "SeriesStatus"
+              }
+            }
+          },
+          {
+            "name": "condition_graph",
+            "type": "pubkey"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          },
+          {
+            "name": "expiration_policy",
+            "type": {
+              "defined": {
+                "name": "ExpirationPolicy"
+              }
+            }
+          },
+          {
+            "name": "delay_used",
+            "type": "bool"
+          },
+          {
+            "name": "active_branch",
+            "type": "u8"
+          },
+          {
+            "name": "has_active_branch",
+            "type": "bool"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "activated_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OracleAttestation",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "condition_index",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "last_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "outcome",
+            "type": "bool"
+          },
+          {
+            "name": "attested_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OracleResultRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "condition_index",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "outcome",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeBranch",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_type",
+            "type": {
+              "defined": {
+                "name": "OutcomeType"
+              }
+            }
+          },
+          {
+            "name": "condition_reference",
+            "type": "u8"
+          },
+          {
+            "name": "settlement_policy",
+            "type": {
+              "defined": {
+                "name": "SettlementPolicy"
+              }
+            }
+          },
+          {
+            "name": "payout_bps",
+            "type": "u16"
+          },
+          {
+            "name": "extension_slots",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "BranchStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Success"
+          },
+          {
+            "name": "Delay"
+          },
+          {
+            "name": "Failure"
+          },
+          {
+            "name": "Fallback"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "protocol_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolPauseChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Executed"
+          },
+          {
+            "name": "Refunded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RiskClassification",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "FullyCollateralized"
+          },
+          {
+            "name": "IssuerDependent"
+          },
+          {
+            "name": "UncollateralizedRight"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesActivated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "activated_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "series_id",
+            "type": "string"
+          },
+          {
+            "name": "asset_type",
+            "type": {
+              "defined": {
+                "name": "AssetType"
+              }
+            }
+          },
+          {
+            "name": "risk_classification",
+            "type": {
+              "defined": {
+                "name": "RiskClassification"
+              }
+            }
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesExpired",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "expired_at_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Draft"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Settled"
+          },
+          {
+            "name": "Expired"
+          },
+          {
+            "name": "Closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementBranchSelected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_type",
+            "type": {
+              "defined": {
+                "name": "OutcomeType"
+              }
+            }
+          },
+          {
+            "name": "settlement_policy",
+            "type": {
+              "defined": {
+                "name": "SettlementPolicy"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementPolicy",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "RedeemCollateral"
+          },
+          {
+            "name": "RefundCollateral"
+          },
+          {
+            "name": "ExtendExpiry"
+          },
+          {
+            "name": "RedeemRight"
+          },
+          {
+            "name": "ExpireVoid"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementReceipt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimant",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "branch_id",
+            "type": "u8"
+          },
+          {
+            "name": "transaction_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "executed_at",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ReceiptStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateDraftSeriesParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          },
+          {
+            "name": "transferable",
+            "type": "bool"
+          },
+          {
+            "name": "collateral_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "combinator",
+            "type": {
+              "defined": {
+                "name": "ConditionCombinator"
+              }
+            }
+          },
+          {
+            "name": "threshold",
+            "type": "u8"
+          },
+          {
+            "name": "conditions",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "ConditionNode"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "core_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_token_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposited_amount",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_amount",
+            "type": "u64"
+          },
+          {
+            "name": "redeemed_amount",
+            "type": "u64"
+          },
+          {
+            "name": "refunded_amount",
+            "type": "u64"
+          },
+          {
+            "name": "withdrawn_unused_amount",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fees_accrued",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fees_claimed",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

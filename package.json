@@ -1,0 +1,38 @@
+{
+  "name": "future-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FUTURE Protocol — Programmable Future State Asset (FSA-1) infrastructure on Solana",
+  "scripts": {
+    "check:tools": "bash scripts/test/check-tools.sh",
+    "build:programs": "anchor build",
+    "test:rust": "cargo test --workspace",
+    "build:sdk": "pnpm --filter @future-protocol/sdk build",
+    "test:sdk": "pnpm --filter @future-protocol/sdk test",
+    "db:generate": "pnpm --filter @future-protocol/api db:generate",
+    "db:migrate": "pnpm --filter @future-protocol/api db:migrate",
+    "build:api": "pnpm --filter @future-protocol/api build",
+    "test:api": "pnpm --filter @future-protocol/api test",
+    "dev:api": "pnpm --filter @future-protocol/api dev",
+    "dev:indexer": "pnpm --filter @future-protocol/api indexer",
+    "build:web": "pnpm --filter @future-protocol/web build",
+    "dev:web": "pnpm --filter @future-protocol/web dev",
+    "test:integration": "pnpm --filter @future-protocol/tests test",
+    "deploy:local": "bash scripts/deploy/deploy-local.sh",
+    "deploy:devnet": "bash scripts/deploy/deploy-devnet.sh",
+    "init:protocol": "bash scripts/initialize/init-protocol.sh",
+    "build:all": "pnpm build:programs && pnpm build:sdk && pnpm build:api && pnpm build:web",
+    "test:all": "pnpm test:rust && pnpm test:sdk && pnpm test:api && pnpm test:integration"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild"
+    ]
+  }
+}

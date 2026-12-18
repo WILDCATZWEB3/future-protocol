@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #050507;
+  color: #f4f4f8;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.wallet-adapter-button {
+  background-color: #14141b !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  color: #f4f4f8 !important;
+}
+
+.wallet-adapter-button:hover {
+  background-color: #1c1c26 !important;
+  border-color: rgba(167, 139, 250, 0.45) !important;
+}

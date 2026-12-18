@@ -1,0 +1,26 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+future_core = "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR"
+future_vault = "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+future_registry = "82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9"
+
+[programs.devnet]
+future_core = "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR"
+future_vault = "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
+future_registry = "82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "pnpm --filter @future-protocol/tests test"

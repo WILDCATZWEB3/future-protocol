@@ -1,0 +1,343 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. User
+model User {
+  id            String         @id @default(cuid())
+  displayName   String?
+  email         String?        @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  wallets       Wallet[]
+  notifications Notification[]
+}
+
+// 2. Wallet
+model Wallet {
+  id          String   @id @default(cuid())
+  address     String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastNonce   String?
+  nonceExpAt  DateTime?
+  verifiedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+// 3. Series
+model Series {
+  id                 String          @id @default(cuid())
+  seriesPda          String          @unique
+  seriesId           String
+  issuer             String
+  name               String
+  symbol             String
+  description        String?
+  metadataUri        String?
+  assetType          String          // BACKED | CONDITIONAL
+  riskClassification String          // FULLY_COLLATERALIZED | ISSUER_DEPENDENT | UNCOLLATERALIZED_RIGHT
+  transferable       Boolean         @default(true)
+  claimMint          String
+  collateralMint     String
+  collateralVault    String
+  totalSupply        String          // integer string (u64)
+  mintedSupply       String          @default("0")
+  outstandingSupply  String          @default("0")
+  redeemedSupply     String          @default("0")
+  refundedSupply     String          @default("0")
+  status             String          // DRAFT | ACTIVE | SETTLED | EXPIRED | CLOSED
+  expirySlot         BigInt
+  expirationPolicy   String          // REFUND | EXPIRE_VOID | FALLBACK_BRANCH
+  activeBranch       Int?
+  txSignature        String?
+  createdAt          DateTime        @default(now())
+  activatedAt        DateTime?
+  updatedAt          DateTime        @updatedAt
+
+  conditions         Condition[]
+  branches           OutcomeBranch[]
+  claims             Claim[]
+  vault              Vault?
+  settlements        Settlement[]
+  receipts           SettlementReceipt[]
+  transfers          Transfer[]
+  listings           MarketplaceListing[]
+  oracleResults      OracleResult[]
+
+  @@unique([issuer, seriesId])
+  @@index([status])
+  @@index([assetType])
+  @@index([issuer])
+}
+
+// 4. Claim
+model Claim {
+  id          String               @id @default(cuid())
+  claimPda    String               @unique
+  seriesId    String
+  series      Series               @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  claimIndex  BigInt
+  owner       String
+  amount      String               // u64 string
+  status      String               // ACTIVE | REDEEMED | REFUNDED | EXPIRED
+  txSignature String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  listings    MarketplaceListing[]
+
+  @@index([seriesId])
+  @@index([owner])
+  @@index([status])
+}
+
+// 5. Condition
+model Condition {
+  id              String   @id @default(cuid())
+  seriesId        String
+  series          Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  conditionIndex  Int
+  combinator      String   // AND | OR | THRESHOLD
+  threshold       Int      @default(0)
+  operator        String   // SLOT_REACHED | TIMESTAMP_REACHED | BEFORE | AFTER | ACCOUNT_STATE | ORACLE_VERIFIED
+  targetSlot      BigInt?
+  targetTimestamp BigInt?
+  targetAccount   String?
+  expectedHash    String?
+  oracleAuthority String?
+  verified        Boolean  @default(false)
+  verifiedAtSlot  BigInt?
+  txSignature     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([seriesId, conditionIndex])
+  @@index([verified])
+}
+
+// 6. OutcomeBranch
+model OutcomeBranch {
+  id                 String   @id @default(cuid())
+  branchPda          String   @unique
+  seriesId           String
+  series             Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  branchId           Int
+  outcomeType        String   // SUCCESS | DELAY | FAILURE | FALLBACK
+  conditionReference Int
+  settlementPolicy   String   // REDEEM_COLLATERAL | REFUND_COLLATERAL | EXTEND_EXPIRY | REDEEM_RIGHT | EXPIRE_VOID
+  payoutBps          Int
+  extensionSlots     BigInt   @default(0)
+  status             String   // PENDING | SELECTED | INACTIVE
+  txSignature        String?
+  createdAt          DateTime @default(now())
+
+  @@unique([seriesId, branchId])
+}
+
+// 7. Vault
+model Vault {
+  id                    String                 @id @default(cuid())
+  vaultPda              String                 @unique
+  seriesId              String                 @unique
+  series                Series                 @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  collateralMint        String
+  vaultTokenAccount     String
+  depositedAmount       String                 @default("0")
+  reservedAmount        String                 @default("0")
+  redeemedAmount        String                 @default("0")
+  refundedAmount        String                 @default("0")
+  withdrawnUnusedAmount String                 @default("0")
+  protocolFeesAccrued   String                 @default("0")
+  txSignature           String?
+  updatedAt             DateTime               @updatedAt
+  deposits              CollateralDeposit[]
+  withdrawals           CollateralWithdrawal[]
+}
+
+// 8. CollateralDeposit
+model CollateralDeposit {
+  id          String   @id @default(cuid())
+  vaultId     String
+  vault       Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  depositor   String
+  amount      String
+  txSignature String   @unique
+  slot        BigInt
+  createdAt   DateTime @default(now())
+
+  @@index([vaultId])
+  @@index([depositor])
+}
+
+// 9. CollateralWithdrawal
+model CollateralWithdrawal {
+  id             String   @id @default(cuid())
+  vaultId        String
+  vault          Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  recipient      String
+  withdrawalType String   // REDEMPTION | REFUND | UNUSED_RELEASE | PROTOCOL_FEE
+  amount         String
+  txSignature    String   @unique
+  slot           BigInt
+  createdAt      DateTime @default(now())
+
+  @@index([vaultId])
+  @@index([recipient])
+}
+
+// 10. Settlement
+model Settlement {
+  id               String   @id @default(cuid())
+  seriesId         String
+  series           Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  branchId         Int
+  outcomeType      String
+  settlementPolicy String
+  triggeredBy      String
+  txSignature      String   @unique
+  slot             BigInt
+  createdAt        DateTime @default(now())
+
+  @@index([seriesId])
+}
+
+// 11. SettlementReceipt
+model SettlementReceipt {
+  id               String   @id @default(cuid())
+  receiptPda       String   @unique
+  seriesId         String
+  series           Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  claimant         String
+  amount           String
+  payoutNet        String   @default("0")
+  feeAmount        String   @default("0")
+  branchId         Int
+  transactionNonce BigInt
+  status           String   // EXECUTED | REFUNDED
+  txSignature      String   @unique
+  executedAt       DateTime
+  createdAt        DateTime @default(now())
+
+  @@index([seriesId])
+  @@index([claimant])
+}
+
+// 12. Transfer
+model Transfer {
+  id          String   @id @default(cuid())
+  seriesId    String
+  series      Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  fromWallet  String
+  toWallet    String
+  amount      String
+  txSignature String   @unique
+  slot        BigInt
+  createdAt   DateTime @default(now())
+
+  @@index([seriesId])
+  @@index([fromWallet])
+  @@index([toWallet])
+}
+
+// 13. MarketplaceListing
+model MarketplaceListing {
+  id          String   @id @default(cuid())
+  seriesId    String
+  series      Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  claimId     String?
+  claim       Claim?   @relation(fields: [claimId], references: [id], onDelete: SetNull)
+  seller      String
+  amount      String
+  priceAmount String
+  priceMint   String
+  status      String   // ACTIVE | FILLED | CANCELLED
+  txSignature String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([seriesId])
+  @@index([seller])
+}
+
+// 14. Activity
+model Activity {
+  id             String   @id @default(cuid())
+  eventType      String
+  seriesPda      String?
+  actorWallet    String
+  summary        String
+  payload        Json
+  txSignature    String
+  slot           BigInt
+  createdAt      DateTime @default(now())
+
+  @@unique([txSignature, eventType])
+  @@index([seriesPda])
+  @@index([actorWallet])
+  @@index([createdAt])
+}
+
+// 15. OracleResult
+model OracleResult {
+  id              String   @id @default(cuid())
+  attestationPda  String   @unique
+  seriesId        String
+  series          Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  conditionIndex  Int
+  oracleAuthority String
+  nonce           BigInt
+  outcome         Boolean
+  txSignature     String   @unique
+  attestedAt      DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([seriesId, conditionIndex])
+}
+
+// 16. ProtocolConfig
+model ProtocolConfig {
+  id             String   @id @default(cuid())
+  configPda      String   @unique
+  authority      String
+  treasury       String
+  protocolFeeBps Int
+  paused         Boolean  @default(false)
+  version        Int      @default(1)
+  txSignature    String?
+  updatedAt      DateTime @updatedAt
+}
+
+// 17. IndexerCheckpoint
+model IndexerCheckpoint {
+  id            String   @id @default(cuid())
+  programId     String   @unique
+  programName   String
+  lastSignature String?
+  lastSlot      BigInt   @default(0)
+  processedCount Int     @default(0)
+  status        String   @default("IDLE") // IDLE | SYNCING | HEALTHY | ERROR
+  lastError     String?
+  updatedAt     DateTime @updatedAt
+}
+
+// 18. Notification
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  category  String   // SETTLEMENT | CONDITION | TRANSFER | SYSTEM
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}

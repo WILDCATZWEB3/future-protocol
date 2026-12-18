@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://future-protocol.dev/schemas/fsa-1.schema.json",
+  "title": "FSA-1 Future State Asset Standard",
+  "description": "Interoperable JSON representation of an FSA-1 future asset series on Solana.",
+  "type": "object",
+  "required": [
+    "standard",
+    "version",
+    "series_id",
+    "name",
+    "symbol",
+    "asset_type",
+    "issuer",
+    "claim_mint",
+    "transferable",
+    "supply",
+    "conditions",
+    "branches",
+    "expiration",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "standard": {
+      "const": "FSA-1"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "series_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "description": "Deterministic slug identifying the series under its issuer."
+    },
+    "series_pda": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "metadata_uri": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 256
+    },
+    "asset_type": {
+      "enum": [
+        "BACKED",
+        "CONDITIONAL"
+      ]
+    },
+    "risk_classification": {
+      "enum": [
+        "FULLY_COLLATERALIZED",
+        "ISSUER_DEPENDENT",
+        "UNCOLLATERALIZED_RIGHT"
+      ]
+    },
+    "issuer": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
+    "claim_mint": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
+    "transferable": {
+      "type": "boolean"
+    },
+    "supply": {
+      "type": "object",
+      "required": [
+        "total",
+        "outstanding",
+        "redeemed",
+        "decimals"
+      ],
+      "properties": {
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "outstanding": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "redeemed": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        }
+      }
+    },
+    "collateral": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "mint",
+        "vault_pda",
+        "required_amount",
+        "reserved_amount",
+        "redeemed_amount",
+        "refunded_amount"
+      ],
+      "properties": {
+        "mint": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+        },
+        "vault_pda": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+        },
+        "required_amount": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "reserved_amount": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "redeemed_amount": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "refunded_amount": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "required": [
+        "combinator",
+        "nodes"
+      ],
+      "properties": {
+        "combinator": {
+          "enum": [
+            "AND",
+            "OR",
+            "THRESHOLD"
+          ]
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "operator",
+              "verified"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "operator": {
+                "enum": [
+                  "BEFORE",
+                  "AFTER",
+                  "SLOT_REACHED",
+                  "TIMESTAMP_REACHED",
+                  "ACCOUNT_STATE",
+                  "ORACLE_VERIFIED"
+                ]
+              },
+              "target_slot": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "target_timestamp": {
+                "type": "integer"
+              },
+              "target_account": {
+                "type": "string",
+                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+              },
+              "expected_hash": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              },
+              "oracle_authority": {
+                "type": "string",
+                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "branches": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "branch_id",
+          "outcome_type",
+          "condition_index",
+          "settlement_policy",
+          "payout_bps",
+          "status"
+        ],
+        "properties": {
+          "branch_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "outcome_type": {
+            "enum": [
+              "SUCCESS",
+              "DELAY",
+              "FAILURE",
+              "FALLBACK"
+            ]
+          },
+          "condition_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "settlement_policy": {
+            "enum": [
+              "REDEEM_COLLATERAL",
+              "REFUND_COLLATERAL",
+              "EXTEND_EXPIRY",
+              "REDEEM_RIGHT",
+              "EXPIRE_VOID"
+            ]
+          },
+          "payout_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "extension_slots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "SELECTED",
+              "INACTIVE"
+            ]
+          }
+        }
+      }
+    },
+    "expiration": {
+      "type": "object",
+      "required": [
+        "expiry_slot",
+        "policy"
+      ],
+      "properties": {
+        "expiry_slot": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy": {
+          "enum": [
+            "REFUND",
+            "EXPIRE_VOID",
+            "FALLBACK_BRANCH"
+          ]
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "ACTIVE",
+        "SETTLED",
+        "EXPIRED",
+        "CLOSED"
+      ]
+    },
+    "created_at": {
+      "type": "integer"
+    },
+    "activated_at": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}

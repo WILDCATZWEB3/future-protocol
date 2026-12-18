@@ -1,0 +1,5 @@
+packages:
+  - "sdk/typescript"
+  - "backend/api"
+  - "app/web"
+  - "tests"

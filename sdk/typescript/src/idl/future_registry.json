@@ -1,0 +1,1101 @@
+{
+  "address": "82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9",
+  "metadata": {
+    "name": "future_registry",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "accept_governance_transfer",
+      "docs": [
+        "Two-step governance transfer (step 2): proposed authority must sign to accept."
+      ],
+      "discriminator": [
+        40,
+        19,
+        188,
+        186,
+        16,
+        237,
+        7,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "bump_protocol_version",
+      "discriminator": [
+        213,
+        147,
+        36,
+        27,
+        157,
+        155,
+        46,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "signer": true,
+          "relations": [
+            "registry_config"
+          ]
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_version",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "initialize_registry",
+      "discriminator": [
+        189,
+        181,
+        20,
+        17,
+        174,
+        57,
+        249,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "protocol_version",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "propose_governance_transfer",
+      "docs": [
+        "Two-step governance transfer (step 1): prevents accidental loss or unilateral backdoors."
+      ],
+      "discriminator": [
+        1,
+        200,
+        99,
+        135,
+        183,
+        155,
+        43,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "signer": true,
+          "relations": [
+            "registry_config"
+          ]
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "register_condition_adapter",
+      "discriminator": [
+        34,
+        155,
+        26,
+        228,
+        159,
+        41,
+        185,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "registry_config"
+          ]
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "condition_adapter",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  100,
+                  97,
+                  112,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "adapter_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "adapter_id",
+          "type": "u16"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "adapter_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "register_series_metadata",
+      "discriminator": [
+        69,
+        91,
+        101,
+        231,
+        9,
+        7,
+        10,
+        138
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "series_metadata",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115,
+                  95,
+                  109,
+                  101,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "series",
+          "type": "pubkey"
+        },
+        {
+          "name": "standard_code",
+          "type": "string"
+        },
+        {
+          "name": "metadata_uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "register_settlement_type",
+      "discriminator": [
+        57,
+        71,
+        100,
+        217,
+        152,
+        91,
+        43,
+        67
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "registry_config"
+          ]
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_type",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  95,
+                  116,
+                  121,
+                  112,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "settlement_type_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "settlement_type_id",
+          "type": "u16"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "register_standard",
+      "discriminator": [
+        183,
+        86,
+        229,
+        221,
+        253,
+        221,
+        253,
+        107
+      ],
+      "accounts": [
+        {
+          "name": "governance_authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "registry_config"
+          ]
+        },
+        {
+          "name": "registry_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "standard_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  110,
+                  100,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "code"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "code",
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "type": "u16"
+        },
+        {
+          "name": "schema_uri",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "ConditionAdapterRecord",
+      "discriminator": [
+        114,
+        59,
+        7,
+        67,
+        225,
+        156,
+        245,
+        163
+      ]
+    },
+    {
+      "name": "RegistryConfig",
+      "discriminator": [
+        23,
+        118,
+        10,
+        246,
+        173,
+        231,
+        243,
+        156
+      ]
+    },
+    {
+      "name": "SeriesMetadataRecord",
+      "discriminator": [
+        89,
+        202,
+        105,
+        30,
+        18,
+        146,
+        16,
+        72
+      ]
+    },
+    {
+      "name": "SettlementTypeRecord",
+      "discriminator": [
+        150,
+        167,
+        79,
+        73,
+        66,
+        145,
+        77,
+        93
+      ]
+    },
+    {
+      "name": "StandardRecord",
+      "discriminator": [
+        186,
+        161,
+        56,
+        135,
+        203,
+        93,
+        100,
+        16
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ConditionAdapterRegistered",
+      "discriminator": [
+        61,
+        6,
+        239,
+        225,
+        77,
+        55,
+        236,
+        28
+      ]
+    },
+    {
+      "name": "GovernanceTransferProposed",
+      "discriminator": [
+        177,
+        188,
+        47,
+        64,
+        24,
+        188,
+        9,
+        115
+      ]
+    },
+    {
+      "name": "GovernanceTransferred",
+      "discriminator": [
+        64,
+        134,
+        66,
+        91,
+        149,
+        231,
+        240,
+        202
+      ]
+    },
+    {
+      "name": "ProtocolVersionBumped",
+      "discriminator": [
+        155,
+        105,
+        249,
+        36,
+        214,
+        84,
+        13,
+        142
+      ]
+    },
+    {
+      "name": "RegistryInitialized",
+      "discriminator": [
+        144,
+        138,
+        62,
+        105,
+        58,
+        38,
+        100,
+        177
+      ]
+    },
+    {
+      "name": "SeriesMetadataRegistered",
+      "discriminator": [
+        150,
+        21,
+        226,
+        10,
+        16,
+        100,
+        229,
+        147
+      ]
+    },
+    {
+      "name": "SettlementTypeRegistered",
+      "discriminator": [
+        65,
+        234,
+        252,
+        39,
+        232,
+        25,
+        16,
+        13
+      ]
+    },
+    {
+      "name": "StandardRegistered",
+      "discriminator": [
+        50,
+        11,
+        194,
+        85,
+        172,
+        251,
+        123,
+        211
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "UnauthorizedGovernance",
+      "msg": "Unauthorized governance authority"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidCode",
+      "msg": "Invalid standard code"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidUri",
+      "msg": "Invalid metadata or schema URI"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidVersion",
+      "msg": "Invalid version"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidSeries",
+      "msg": "Invalid series address"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidName",
+      "msg": "Invalid name"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidAuthority",
+      "msg": "Invalid authority"
+    },
+    {
+      "code": 6007,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "ConditionAdapterRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "adapter_id",
+            "type": "u16"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "enabled",
+            "type": "bool"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConditionAdapterRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "adapter_id",
+            "type": "u16"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GovernanceTransferProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GovernanceTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "previous",
+            "type": "pubkey"
+          },
+          {
+            "name": "current",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolVersionBumped",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old_version",
+            "type": "u16"
+          },
+          {
+            "name": "new_version",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegistryConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_governance_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "protocol_version",
+            "type": "u16"
+          },
+          {
+            "name": "active_standard_count",
+            "type": "u32"
+          },
+          {
+            "name": "adapter_count",
+            "type": "u32"
+          },
+          {
+            "name": "settlement_type_count",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegistryInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "protocol_version",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesMetadataRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "standard_code",
+            "type": "string"
+          },
+          {
+            "name": "metadata_uri",
+            "type": "string"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesMetadataRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "standard_code",
+            "type": "string"
+          },
+          {
+            "name": "metadata_uri",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementTypeRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "settlement_type_id",
+            "type": "u16"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "enabled",
+            "type": "bool"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementTypeRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "settlement_type_id",
+            "type": "u16"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StandardRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "code",
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "schema_uri",
+            "type": "string"
+          },
+          {
+            "name": "deprecated",
+            "type": "bool"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StandardRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "code",
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          }
+        ]
+      }
+    }
+  ]
+}

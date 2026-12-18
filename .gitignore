@@ -1,0 +1,22 @@
+# Build outputs
+target/
+dist/
+build/
+.next/
+out/
+node_modules/
+.anchor/
+test-ledger/
+
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+*-keypair.json
+*.pem
+*.key
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

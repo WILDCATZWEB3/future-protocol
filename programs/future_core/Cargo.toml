@@ -1,0 +1,24 @@
+[package]
+name = "future_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "future_core"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "future_types/idl-build", "future_conditions/idl-build", "future_vault/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=0.31.1", features = ["init-if-needed"] }
+anchor-spl = "=0.31.1"
+future_types = { path = "../../crates/future_types" }
+future_conditions = { path = "../../crates/future_conditions" }
+future_vault = { path = "../future_vault", features = ["cpi"] }

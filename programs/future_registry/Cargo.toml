@@ -1,0 +1,21 @@
+[package]
+name = "future_registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "future_registry"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "future_types/idl-build"]
+
+[dependencies]
+anchor-lang = "=0.31.1"
+future_types = { path = "../../crates/future_types" }
