@@ -1,20 +1,25 @@
 databases:
   - name: future-protocol-db
     plan: free
-    databaseName: future_protocol
-    user: future
+    region: oregon
+    databaseName: future_protocol_db
+    user: future_protocol_db_user
+    postgresMajorVersion: "17"
 
 services:
   - type: web
     name: future-protocol-api
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm db:generate && pnpm build:api
-    startCommand: pnpm --filter @future-protocol/api db:push && pnpm --filter @future-protocol/api start
+    region: oregon
+    buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm db:generate && pnpm build:api
+    startCommand: pnpm --filter @future-protocol/api exec prisma db push --schema=prisma/schema.prisma --skip-generate && pnpm --filter @future-protocol/api start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
-        value: 22
+        value: "22"
+      - key: NODE_ENV
+        value: production
       - key: DATABASE_URL
         fromDatabase:
           name: future-protocol-db
@@ -29,20 +34,21 @@ services:
         value: 82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9
       - key: SESSION_SECRET
         generateValue: true
-      - key: BACKEND_PORT
-        value: 4000
       - key: CORS_ORIGIN
-        value: https://future-protocol-web.onrender.com
+        value: https://future-protocol-web.onrender.com,http://localhost:3000
 
   - type: web
     name: future-protocol-web
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm build:web
+    region: oregon
+    buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm build:web
     startCommand: pnpm --filter @future-protocol/web start
     envVars:
       - key: NODE_VERSION
-        value: 22
+        value: "22"
+      - key: NODE_ENV
+        value: production
       - key: NEXT_PUBLIC_SOLANA_NETWORK
         value: devnet
       - key: NEXT_PUBLIC_SOLANA_RPC_URL
