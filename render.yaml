@@ -13,7 +13,7 @@ services:
     plan: free
     region: oregon
     buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm db:generate && pnpm build:api
-    startCommand: pnpm --filter @future-protocol/api exec prisma db push --schema=prisma/schema.prisma --skip-generate && pnpm --filter @future-protocol/api start
+    startCommand: ./backend/api/node_modules/.bin/prisma db push --schema=backend/api/prisma/schema.prisma --skip-generate && node backend/api/dist/server.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
@@ -43,7 +43,7 @@ services:
     plan: free
     region: oregon
     buildCommand: npm install -g pnpm@10 && pnpm install --no-frozen-lockfile && pnpm build:sdk && pnpm build:web
-    startCommand: pnpm --filter @future-protocol/web start
+    startCommand: cd app/web && ./node_modules/.bin/next start -H 0.0.0.0 -p ${PORT:-3000}
     envVars:
       - key: NODE_VERSION
         value: "22"
