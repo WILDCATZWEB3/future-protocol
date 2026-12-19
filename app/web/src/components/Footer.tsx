@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Github, BookOpen, ExternalLink } from "lucide-react";
 import { PROGRAM_IDS, explorerAccountUrl } from "@/lib/api";
 import { LogoMark } from "./Logo";
+import { SocialButtonLinks } from "./SocialLinks";
 
 const COLS = [
   {
@@ -56,6 +57,7 @@ export function Footer() {
                 <BookOpen className="h-4 w-4" /> API docs
               </a>
             </div>
+            <SocialButtonLinks className="mt-3" />
           </div>
 
           {COLS.map((col) => (

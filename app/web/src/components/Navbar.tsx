@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { useNetwork } from "./WalletContextProvider";
 import { Logo } from "./Logo";
+import { SocialIconLinks, SocialMenuLinks } from "./SocialLinks";
 
 const WalletMultiButton = dynamic(
   async () => (await import("@solana/wallet-adapter-react-ui")).WalletMultiButton,
@@ -87,6 +88,8 @@ export function Navbar() {
               <circle cx="8" cy="17" r="2" />
             </svg>
           </Link>
+          <SocialIconLinks className="hidden md:flex" />
+          <span className="hidden h-4 w-px bg-line md:block" aria-hidden="true" />
           <WalletMultiButton />
           <button
             type="button"
@@ -130,6 +133,7 @@ export function Navbar() {
                 );
               })}
             </ul>
+            <SocialMenuLinks onNavigate={() => setOpen(false)} />
             <p className="mt-5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
               <span className="h-1.5 w-1.5 rounded-[1px] bg-emerald-400" />
               Solana {network}
