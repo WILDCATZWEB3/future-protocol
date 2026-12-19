@@ -4,6 +4,7 @@ import { Github, BookOpen, ExternalLink } from "lucide-react";
 import { PROGRAM_IDS, explorerAccountUrl } from "@/lib/api";
 import { LogoMark } from "./Logo";
 import { SocialButtonLinks } from "./SocialLinks";
+import { TokenCA } from "./TokenCA";
 
 const COLS = [
   {
@@ -58,6 +59,7 @@ export function Footer() {
               </a>
             </div>
             <SocialButtonLinks className="mt-3" />
+            <TokenCA className="mt-5" />
           </div>
 
           {COLS.map((col) => (

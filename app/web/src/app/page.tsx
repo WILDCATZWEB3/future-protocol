@@ -10,6 +10,7 @@ import { StatCard } from "@/components/StatCard";
 import { SectionHeading } from "@/components/PageHeader";
 import { EmptyState, Skeleton } from "@/components/EmptyState";
 import { SeriesCard } from "@/components/SeriesCard";
+import { TokenCA } from "@/components/TokenCA";
 
 interface ProtocolStats {
   totalSeries: number;
@@ -157,6 +158,8 @@ export default function HomePage() {
               Developer docs
             </Link>
           </div>
+
+          <TokenCA className="mt-8" />
 
           <dl className="mt-10 grid max-w-lg grid-cols-3 border-t border-line pt-6">
             {[
