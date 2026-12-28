@@ -2,8 +2,40 @@
   "name": "@future/backend",
   "version": "0.1.0",
   "private": true,
-  "description": "FUTURE API service (Node.js, PostgreSQL). Implemented in a later stage.",
+  "type": "module",
+  "description": "FUTURE API service (Node.js, PostgreSQL).",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.mjs",
+    "build": "tsc -p tsconfig.json && node ../scripts/bundle.mjs src/main.ts dist/main.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
+    "db:migrate:dev": "prisma migrate dev --schema prisma/schema.prisma"
+  },
   "dependencies": {
-    "@future/shared": "workspace:*"
+    "@future/shared": "workspace:*",
+    "@future/core": "workspace:*",
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/web3.js": "^1.98.0",
+    "@solana/spl-token": "^0.4.13",
+    "@prisma/client": "^6.19.0",
+    "fastify": "^5.2.1",
+    "@fastify/cors": "^11.0.0",
+    "@fastify/rate-limit": "^10.2.2",
+    "@fastify/helmet": "^13.0.1",
+    "zod": "^3.24.2",
+    "tweetnacl": "^1.0.3",
+    "bs58": "^6.0.0",
+    "pino": "^9.6.0",
+    "bn.js": "^5.2.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "@types/node": "^22.13.0",
+    "prisma": "^6.19.0",
+    "esbuild": "^0.25.0"
   }
 }

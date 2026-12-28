@@ -2,8 +2,35 @@
   "name": "@future/indexer",
   "version": "0.1.0",
   "private": true,
-  "description": "FUTURE on-chain event indexer. Implemented in a later stage.",
+  "type": "module",
+  "description": "FUTURE on-chain event indexer and graduation worker.",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.mjs",
+    "reconcile": "tsx src/cli.ts reconcile",
+    "rebuild": "tsx src/cli.ts rebuild",
+    "build": "tsc -p tsconfig.json && node ../scripts/bundle.mjs src/main.ts dist/main.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 test/integration/local.test.ts"
+  },
   "dependencies": {
-    "@future/shared": "workspace:*"
+    "@future/shared": "workspace:*",
+    "@future/core": "workspace:*",
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/web3.js": "^1.98.0",
+    "@solana/spl-token": "^0.4.13",
+    "@prisma/client": "^6.19.0",
+    "pino": "^9.6.0",
+    "zod": "^3.24.2",
+    "bn.js": "^5.2.1",
+    "bs58": "^6.0.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "@types/node": "^22.13.0",
+    "esbuild": "^0.25.0"
   }
 }

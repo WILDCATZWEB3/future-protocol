@@ -239,4 +239,21 @@ mod tests {
             }
         }
     }
+
+    /// Shared vectors also checked by the TypeScript backend tests.
+    #[test]
+    fn shared_quote_vectors() {
+        let csv = include_str!("../../../packages/shared/fixtures/curve-vectors.csv");
+        for line in csv.lines().filter(|l| !l.is_empty()) {
+            let v: Vec<u64> = line.split(',').map(|x| x.parse().unwrap()).collect();
+            let ic = initial_curve(v[0], v[1], v[2]).unwrap();
+            assert_eq!((ic.virtual_sol, ic.virtual_token), (v[6], v[7]));
+            let r = Reserves { virtual_sol: ic.virtual_sol, virtual_token: ic.virtual_token, real_sol: 0, real_token: v[1] };
+            let f = Fees { platform_bps: v[3] as u16, creator_bps: v[4] as u16 };
+            let b = quote_buy(r, f, v[2], v[5]).unwrap();
+            assert_eq!([b.gross_sol, b.net_sol, b.token_amount, b.platform_fee, b.creator_fee, b.after.virtual_sol, b.after.virtual_token], v[8..15]);
+            let s = quote_sell(b.after, f, v[15]).unwrap();
+            assert_eq!([s.gross_sol, s.net_sol, s.after.virtual_token], v[16..19]);
+        }
+    }
 }

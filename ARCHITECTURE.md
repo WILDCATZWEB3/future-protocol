@@ -9,8 +9,9 @@ FUTURE is a Solana token launchpad. Creators launch tokens on a bonding curve; w
 | `programs/future_launchpad` | Anchor program: config, launches, trading, graduation |
 | `packages/shared` | TypeScript mirror of ticker rules and curve math |
 | `tests` | Integration tests and Devnet smoke test |
-| `backend` | API service (Node.js + PostgreSQL), later stage |
-| `indexer` | Event indexer (RPC + WebSocket), later stage |
+| `packages/core` | Shared chain client, database access, indexing engine and analytics |
+| `backend` | Fastify API and Prisma schema |
+| `indexer` | Event indexer and graduation worker |
 | `frontend` | Next.js web app, later stage |
 | `scripts` | Simulation, local testing, Devnet deployment |
 | `docs` | Documentation |
@@ -97,8 +98,9 @@ Tokens not needed by the pool are burned. The program targets Devnet DEX address
 - Pausing stops launches and buys but leaves sells open.
 - The contract has not been independently audited.
 
-## Off-chain plan
+## Off-chain services
 
-- Indexer decodes `LaunchCreatedEvent`, `TradeEvent`, `GraduationReadyEvent`, `GraduationStatusEvent` and `GraduationCompletedEvent`, deduplicates by signature and log index, and backfills gaps.
-- Backend serves the `/api/*` endpoints from PostgreSQL, validates tickers with `packages/shared` and verifies launch transactions on chain.
-- Frontend uses Solana Wallet Adapter (Phantom, Solflare, Backpack) and quotes trades with the shared curve math.
+- The indexer decodes program instructions and events, deduplicates by signature and event index, and reconciles missed signatures. `pnpm indexer:rebuild` replays history and keeps off-chain data such as profiles, reports and admin logs.
+- The graduation worker moves `MigrationPending` curves into their chosen DEX pool and retries failures.
+- The backend serves the endpoints in `docs/api.md`. Launch transactions are verified on chain before a token is shown.
+- The frontend will use Solana Wallet Adapter (Phantom, Solflare, Backpack) and quote trades with the shared curve math.

@@ -1,0 +1,527 @@
+// FUTURE launchpad index. The chain is the source of truth: every model marked
+// [chain] is rebuilt by the indexer from Solana data. Models marked [app] hold
+// off-chain application data and survive a rebuild.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CurveStatus {
+  Active
+  Graduating
+  Graduated
+  MigrationPending
+  MigrationFailed
+}
+
+enum Destination {
+  Meteora
+  Raydium
+}
+
+enum TradeSide {
+  BUY
+  SELL
+}
+
+enum TxStatus {
+  CONFIRMED
+  FAILED
+}
+
+enum FeeKind {
+  PLATFORM
+  CREATOR
+  PLATFORM_CLAIM
+  CREATOR_CLAIM
+}
+
+enum ActivityKind {
+  LAUNCH
+  GRADUATION_READY
+  GRADUATED
+  MIGRATION_FAILED
+  FEES_CLAIMED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+// [app] identity is the wallet; created on first on-chain or signed activity.
+model User {
+  id          String    @id @default(cuid())
+  wallet      String    @unique
+  banned      Boolean   @default(false)
+  banReason   String?
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  profile        Profile?
+  tokens         Token[]
+  trades         Trade[]
+  activities     CreatorActivity[]
+  reports        Report[]          @relation("reporter")
+  reportsAgainst Report[]          @relation("reportedUser")
+  sessions       Session[]
+  adminLogs      AdminLog[]
+  launchDrafts   LaunchDraft[]
+
+  @@index([banned])
+}
+
+// [app]
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username    String?  @unique
+  avatarUrl   String?
+  bio         String?
+  website     String?
+  twitter     String?
+  telegram    String?
+  socialLinks Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// [chain] with [app] moderation flags
+model Token {
+  id                String      @id @default(cuid())
+  mint              String      @unique
+  name              String
+  ticker            String      @unique
+  creatorId         String
+  creator           User        @relation(fields: [creatorId], references: [id])
+  status            CurveStatus @default(Active)
+  destination       Destination
+  decimals          Int
+  totalSupply       Decimal     @db.Decimal(40, 0)
+  circulatingSupply Decimal     @db.Decimal(40, 0)
+  launchSignature   String?
+  launchSlot        BigInt      @default(0)
+  launchedAt        DateTime
+
+  price             Decimal   @default(0) @db.Decimal(60, 24)
+  marketCap         Decimal   @default(0) @db.Decimal(40, 0)
+  liquidity         Decimal   @default(0) @db.Decimal(40, 0)
+  progressBps       Int       @default(0)
+  volume            Decimal   @default(0) @db.Decimal(40, 0)
+  buyVolume         Decimal   @default(0) @db.Decimal(40, 0)
+  sellVolume        Decimal   @default(0) @db.Decimal(40, 0)
+  buyCount          Int       @default(0)
+  sellCount         Int       @default(0)
+  tradeCount        Int       @default(0)
+  holderCount       Int       @default(0)
+  holdersSyncedAt   DateTime?
+  lastTradeAt       DateTime?
+  graduatedAt       DateTime?
+  trendingScore     Float     @default(0)
+  trendingUpdatedAt DateTime?
+
+  hidden       Boolean @default(false)
+  hiddenReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  metadata     TokenMetadata?
+  launchConfig LaunchConfig?
+  curve        BondingCurve?
+  pool         LiquidityPool?
+  graduation   GraduationRecord?
+  trades       Trade[]
+  holders      Holder[]
+  fees         PlatformFee[]
+  activities   CreatorActivity[]
+  reports      Report[]
+  candles      Candle[]
+
+  @@index([creatorId])
+  @@index([status, graduatedAt])
+  @@index([launchedAt(sort: Desc)])
+  @@index([trendingScore(sort: Desc)])
+  @@index([volume(sort: Desc)])
+  @@index([buyVolume(sort: Desc)])
+  @@index([sellVolume(sort: Desc)])
+  @@index([marketCap(sort: Desc)])
+  @@index([progressBps(sort: Desc)])
+  @@index([lastTradeAt(sort: Desc)])
+  @@index([name])
+  @@index([hidden])
+}
+
+// [chain] uri comes from chain; contents are fetched from that uri.
+model TokenMetadata {
+  id          String    @id @default(cuid())
+  tokenId     String    @unique
+  token       Token     @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  uri         String
+  description String?
+  imageUrl    String?
+  website     String?
+  twitter     String?
+  telegram    String?
+  socialLinks Json      @default("[]")
+  raw         Json?
+  fetchedAt   DateTime?
+  fetchError  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// [chain]
+model LaunchConfig {
+  id                  String      @id @default(cuid())
+  tokenId             String      @unique
+  token               Token       @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  destination         Destination
+  totalSupply         Decimal     @db.Decimal(40, 0)
+  decimals            Int
+  curveAllocation     Decimal     @db.Decimal(40, 0)
+  migrationAllocation Decimal     @db.Decimal(40, 0)
+  graduationThreshold Decimal     @db.Decimal(40, 0)
+  initialVirtualSol   Decimal     @db.Decimal(40, 0)
+  initialVirtualToken Decimal     @db.Decimal(40, 0)
+  platformFeeBps      Int
+  creatorFeeBps       Int
+  tickerRegistry      String
+  createdAt           DateTime    @default(now())
+}
+
+// [chain]
+model BondingCurve {
+  id                  String      @id @default(cuid())
+  tokenId             String      @unique
+  token               Token       @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  address             String      @unique
+  curveVault          String
+  solVault            String
+  status              CurveStatus @default(Active)
+  virtualSol          Decimal     @db.Decimal(40, 0)
+  virtualToken        Decimal     @db.Decimal(40, 0)
+  realSol             Decimal     @db.Decimal(40, 0)
+  realToken           Decimal     @db.Decimal(40, 0)
+  graduationThreshold Decimal     @db.Decimal(40, 0)
+  progressBps         Int         @default(0)
+  feesCollected       Decimal     @default(0) @db.Decimal(40, 0)
+  creatorFeesAccrued  Decimal     @default(0) @db.Decimal(40, 0)
+  lastSlot            BigInt      @default(0)
+  syncedAt            DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([status])
+}
+
+// [chain]
+model Transaction {
+  signature    String   @id
+  slot         BigInt
+  blockTime    DateTime
+  status       TxStatus
+  feePayer     String
+  networkFee   Decimal  @db.Decimal(40, 0)
+  instructions String[]
+  mint         String?
+  error        String?
+  eventCount   Int      @default(0)
+  indexedAt    DateTime @default(now())
+
+  trades Trade[]
+  fees   PlatformFee[]
+
+  @@index([slot])
+  @@index([status, blockTime(sort: Desc)])
+  @@index([mint])
+  @@index([feePayer])
+}
+
+// [chain]
+model Trade {
+  id           String      @id @default(cuid())
+  signature    String
+  eventIndex   Int
+  transaction  Transaction @relation(fields: [signature], references: [signature], onDelete: Cascade)
+  tokenId      String
+  token        Token       @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  traderId     String
+  trader       User        @relation(fields: [traderId], references: [id])
+  side         TradeSide
+  grossSol     Decimal     @db.Decimal(40, 0)
+  netSol       Decimal     @db.Decimal(40, 0)
+  tokenAmount  Decimal     @db.Decimal(40, 0)
+  platformFee  Decimal     @db.Decimal(40, 0)
+  creatorFee   Decimal     @db.Decimal(40, 0)
+  virtualSol   Decimal     @db.Decimal(40, 0)
+  virtualToken Decimal     @db.Decimal(40, 0)
+  realSol      Decimal     @db.Decimal(40, 0)
+  realToken    Decimal     @db.Decimal(40, 0)
+  price        Decimal     @db.Decimal(60, 24)
+  marketCap    Decimal     @db.Decimal(40, 0)
+  slot         BigInt
+  timestamp    DateTime
+
+  @@unique([signature, eventIndex])
+  @@index([tokenId, timestamp])
+  @@index([tokenId, slot, eventIndex])
+  @@index([traderId, timestamp(sort: Desc)])
+  @@index([timestamp])
+  @@index([side, timestamp])
+}
+
+// [chain] one-minute OHLCV derived from Trade rows.
+model Candle {
+  tokenId    String
+  token      Token    @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  bucket     DateTime
+  open       Decimal  @db.Decimal(60, 24)
+  high       Decimal  @db.Decimal(60, 24)
+  low        Decimal  @db.Decimal(60, 24)
+  close      Decimal  @db.Decimal(60, 24)
+  volume     Decimal  @db.Decimal(40, 0)
+  buyVolume  Decimal  @db.Decimal(40, 0)
+  sellVolume Decimal  @db.Decimal(40, 0)
+  buys       Int
+  sells      Int
+
+  @@id([tokenId, bucket])
+}
+
+// [chain] aggregated by owner wallet.
+model Holder {
+  id            String   @id @default(cuid())
+  tokenId       String
+  token         Token    @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  owner         String
+  balance       Decimal  @db.Decimal(40, 0)
+  accountCount  Int      @default(1)
+  excluded      Boolean  @default(false)
+  excludeReason String?
+  slot          BigInt   @default(0)
+  firstSeenAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tokenId, owner])
+  @@index([tokenId, excluded, balance(sort: Desc)])
+  @@index([owner])
+}
+
+// [chain]
+model LiquidityPool {
+  id             String      @id @default(cuid())
+  tokenId        String      @unique
+  token          Token       @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  address        String      @unique
+  destination    Destination
+  programId      String
+  tokenVault     String
+  solVault       String
+  vaultAuthority String
+  solMigrated    Decimal     @db.Decimal(40, 0)
+  tokensMigrated Decimal     @db.Decimal(40, 0)
+  tokenReserve   Decimal     @db.Decimal(40, 0)
+  solReserve     Decimal     @db.Decimal(40, 0)
+  verified       Boolean     @default(false)
+  signature      String?
+  createdAt      DateTime
+  syncedAt       DateTime    @default(now())
+
+  @@index([destination])
+}
+
+// [chain] plus worker bookkeeping
+model GraduationRecord {
+  id                 String      @id @default(cuid())
+  tokenId            String      @unique
+  token              Token       @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  destination        Destination
+  status             CurveStatus
+  attempts           Int         @default(0)
+  operator           String?
+  solToMigrate       Decimal     @default(0) @db.Decimal(40, 0)
+  tokensToMigrate    Decimal     @default(0) @db.Decimal(40, 0)
+  tokensBurned       Decimal     @default(0) @db.Decimal(40, 0)
+  poolAddress        String?
+  readySignature     String?
+  completedSignature String?
+  readyAt            DateTime?
+  completedAt        DateTime?
+  lastError          String?
+  workerFailures     Int         @default(0)
+  nextRetryAt        DateTime?
+  lockedUntil        DateTime?
+  history            Json        @default("[]")
+  updatedAt          DateTime    @updatedAt
+
+  @@index([status, nextRetryAt])
+}
+
+// [chain]
+model PlatformFee {
+  id          String      @id @default(cuid())
+  signature   String
+  eventIndex  Int
+  transaction Transaction @relation(fields: [signature], references: [signature], onDelete: Cascade)
+  tokenId     String?
+  token       Token?      @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  kind        FeeKind
+  amount      Decimal     @db.Decimal(40, 0)
+  recipient   String?
+  timestamp   DateTime
+
+  @@unique([signature, eventIndex, kind])
+  @@index([kind, timestamp])
+  @@index([tokenId])
+}
+
+// [chain]
+model CreatorActivity {
+  id         String       @id @default(cuid())
+  creatorId  String
+  creator    User         @relation(fields: [creatorId], references: [id])
+  tokenId    String
+  token      Token        @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  kind       ActivityKind
+  signature  String
+  eventIndex Int
+  amount     Decimal?     @db.Decimal(40, 0)
+  timestamp  DateTime
+
+  @@unique([signature, eventIndex, kind])
+  @@index([creatorId, timestamp(sort: Desc)])
+  @@index([tokenId])
+}
+
+// [app]
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  reporter       User         @relation("reporter", fields: [reporterId], references: [id])
+  tokenId        String?
+  token          Token?       @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  reportedUserId String?
+  reportedUser   User?        @relation("reportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+  reason         String
+  details        String?
+  status         ReportStatus @default(OPEN)
+  resolution     String?
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([tokenId])
+  @@index([reporterId])
+  @@index([reportedUserId])
+}
+
+// [app] append-only, enforced by a database trigger.
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     User     @relation(fields: [adminId], references: [id])
+  role      String
+  action    String
+  target    String?
+  details   Json     @default("{}")
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([adminId, createdAt(sort: Desc)])
+  @@index([action])
+}
+
+// [app] prepared but not yet confirmed launches. Never shown as tokens.
+model LaunchDraft {
+  id          String    @id @default(cuid())
+  creatorId   String
+  creator     User      @relation(fields: [creatorId], references: [id])
+  mint        String    @unique
+  ticker      String
+  metadataUri String
+  params      Json
+  expiresAt   DateTime
+  verifiedAt  DateTime?
+  signature   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([ticker])
+  @@index([creatorId])
+}
+
+// [app] content-addressed images and metadata documents.
+model Asset {
+  id          String   @id
+  contentType String
+  size        Int
+  data        Bytes
+  externalUrl String?
+  createdAt   DateTime @default(now())
+
+  @@index([externalUrl])
+}
+
+// [app]
+model AuthNonce {
+  nonce     String    @id
+  wallet    String
+  message   String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([wallet])
+  @@index([expiresAt])
+}
+
+// [app]
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// [chain]
+model IndexerState {
+  id            String    @id
+  lastSignature String?
+  lastSlot      BigInt    @default(0)
+  heartbeatAt   DateTime?
+  reconciledAt  DateTime?
+  lastError     String?
+  updatedAt     DateTime  @updatedAt
+}
+
+// [chain] latest GlobalConfig snapshot
+model ProtocolConfig {
+  id                    String   @id
+  admin                 String
+  feeRecipient          String
+  platformFeeBps        Int
+  creatorFeeBps         Int
+  graduationThreshold   Decimal  @db.Decimal(40, 0)
+  paused                Boolean
+  raydiumAmmConfig      String?
+  meteoraFallbackConfig String?
+  totalLaunches         BigInt   @default(0)
+  syncedAt              DateTime @default(now())
+}
