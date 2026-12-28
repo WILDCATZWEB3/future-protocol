@@ -27,7 +27,7 @@
 | 23 | API | Done | All listed endpoints, validation, rate limiting, auth and docs/api.md. |
 | 24 | Security | Partial | Contract and backend controls tested. Independent audit pending. |
 | 25 | Documentation | Done | All 15 topics at /docs, plus README.md, ARCHITECTURE.md and docs/api.md. |
-| 26 | Deployment | Partial | Legacy source backed up and deployment commands documented. Production cutover pending. |
+| 26 | Deployment | Done | render.yaml deploys the frontend and the combined API and indexer to Render on Solana Devnet. |
 | 27 | Environment configuration | Done | .env.example. |
 | 28 | Development commands | Done | README.md lists setup, test, build and deployment commands. |
 | 29 | Testing and acceptance | Partial | Contract, services, frontend and local browser flow pass. Devnet graduation and production HTTPS pending. |

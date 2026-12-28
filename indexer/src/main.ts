@@ -27,7 +27,7 @@ const health = createServer((_req, res) => {
   const ok = !service.loops.reconcile?.lastError;
   res.writeHead(ok ? 200 : 503, { "content-type": "application/json" });
   res.end(JSON.stringify({ status: ok ? "ok" : "degraded", programId: client.id.toBase58(), lastEventAt: service.lastEventAt, graduation: !!graduation, loops: service.loops }));
-}).listen(Number(process.env.PORT ?? env.INDEXER_HEALTH_PORT));
+}).listen(Number(process.env.PORT ?? env.INDEXER_HEALTH_PORT), env.INDEXER_HEALTH_HOST);
 
 const shutdown = async () => {
   health.close();

@@ -147,14 +147,17 @@ pnpm start:frontend
 
 ## Production deployment
 
-The app deploys as three services plus PostgreSQL. On Render, use these commands from the repository root:
+[render.yaml](render.yaml) configures the live services on Render. The API service also runs the indexer and graduation worker, so no separate background worker is needed.
 
 | Service | Build command | Start command | Health check |
 | --- | --- | --- | --- |
-| Frontend (web) | `npm install -g pnpm@10.34.10 && pnpm install --frozen-lockfile --prod=false && pnpm build:frontend` | `pnpm start:frontend` | `/` |
-| API (web) | `npm install -g pnpm@10.34.10 && pnpm install --frozen-lockfile --prod=false && pnpm db:generate && pnpm --filter @future/backend build` | `pnpm db:migrate && pnpm start:backend` | `/api/health` |
-| Indexer (worker) | `npm install -g pnpm@10.34.10 && pnpm install --frozen-lockfile --prod=false && pnpm db:generate && pnpm --filter @future/indexer build` | `pnpm start:indexer` | `/` on `INDEXER_HEALTH_PORT` |
+| Frontend (web) | `npm install -g pnpm@10.34.10 && pnpm install --frozen-lockfile --prod=false && pnpm build:frontend` | `node scripts/start-frontend.mjs` | `/` |
+| API and indexer (web) | `npm install -g pnpm@10.34.10 && pnpm install --frozen-lockfile --prod=false && pnpm db:generate && pnpm --filter @future/backend build && pnpm --filter @future/indexer build` | `node scripts/start-api.mjs` | `/api/health` |
 
-Set `NODE_ENV=production`, `TRUST_PROXY=true` on the API, a random `SESSION_SECRET` of at least 32 characters, and matching `BACKEND_URL`, `FRONTEND_URL`, `CORS_ORIGINS` and `NEXT_PUBLIC_BACKEND_URL`. Give the indexer `GRADUATION_CRANK_SECRET` for a funded operator wallet. All variables are listed in [.env.example](.env.example).
+`scripts/start-api.mjs` applies migrations to the schema named by `DATABASE_SCHEMA`, starts the API on `PORT` and restarts the indexer if it exits. The indexer reconciles chain history when it starts. `DATABASE_SCHEMA` is required there and can't be `public`, which keeps FUTURE's tables apart from anything else in the same database.
 
-The existing Render services auto-deploy from `main`. Read [docs/legacy-backup.md](docs/legacy-backup.md) before cutting over `futurelaunch.live`.
+Set `NODE_ENV=production`, `TRUST_PROXY=true` on the API, a random `SESSION_SECRET` of at least 32 characters, and matching `BACKEND_URL`, `FRONTEND_URL`, `CORS_ORIGINS` and `NEXT_PUBLIC_BACKEND_URL`. Set `GRADUATION_CRANK_SECRET` for a funded operator wallet. `FUTURE_PROGRAM_ID` and `NEXT_PUBLIC_PROGRAM_ID` are accepted as aliases for the program ID variables. All variables are listed in [.env.example](.env.example).
+
+To run the indexer as its own worker instead, start the API with `pnpm db:migrate && pnpm start:backend` and the worker with `pnpm start:indexer`.
+
+The previous FUTURE Protocol source is archived; see [docs/legacy-backup.md](docs/legacy-backup.md).

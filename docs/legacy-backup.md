@@ -26,4 +26,4 @@ No hosting, DNS or domain settings were changed.
 
 ## Cutover notes
 
-Both services auto-deploy from `main`. Merging `feat/future-launchpad` into `main` before the new build and start commands are configured will break the live deployment. Update the service commands at cutover time.
+Both services auto-deploy from `main`. The new build and start commands live in `render.yaml`, which the existing Render Blueprint applies. FUTURE's tables go in the `future_launchpad` schema, so the legacy tables in `public` are left as they were.

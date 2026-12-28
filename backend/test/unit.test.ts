@@ -5,7 +5,7 @@ import { Keypair } from "@solana/web3.js";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { initialCurve, quoteBuy, quoteSell } from "@future/shared";
-import { aggregateHolders, buildChart, cleanText, priceString, realizedPnl, trendingScore, type ChartTrade, type TrendTrade } from "@future/core";
+import { loadEnv, withSchema, aggregateHolders, buildChart, cleanText, priceString, realizedPnl, trendingScore, type ChartTrade, type TrendTrade } from "@future/core";
 import { resolveTicker } from "../src/routes/launch";
 import { verifyWalletSignature } from "../src/auth";
 import { sniffImage } from "../src/storage";
@@ -97,4 +97,14 @@ test("sanitization, price formatting and image sniffing", () => {
   assert.equal(priceString(1_000_000_000n, 1_000_000n, 6), "1");
   assert.equal(priceString(1n, 1_000_000n, 6), "0.000000001");
   assert.equal(sniffImage(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>")), null);
+});
+
+test("deployment environment aliases and dedicated schema", () => {
+  const id = "7YdDo785SoGKoEp6KkAwdgVD4zq6dH7RY5BNdVVhK7oC";
+  const env = loadEnv({ DATABASE_URL: "postgresql://u:p%40ss@db/app?sslmode=require", DATABASE_SCHEMA: "future_launchpad", FUTURE_PROGRAM_ID: id });
+  assert.equal(env.DATABASE_URL, "postgresql://u:p%40ss@db/app?sslmode=require&schema=future_launchpad");
+  assert.equal(withSchema(env.DATABASE_URL, "future_launchpad"), env.DATABASE_URL);
+  assert.equal(env.FUTURE_LAUNCHPAD_PROGRAM_ID, id);
+  assert.throws(() => loadEnv({ DATABASE_URL: "postgresql://u@db/app", FUTURE_PROGRAM_ID: "other" }));
+  assert.throws(() => loadEnv({ DATABASE_URL: "postgresql://u@db/app", DATABASE_SCHEMA: "bad;schema" }));
 });

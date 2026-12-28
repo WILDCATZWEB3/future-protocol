@@ -26,6 +26,7 @@
     "dev:backend": "pnpm --filter @future/backend dev",
     "dev:indexer": "pnpm --filter @future/indexer dev",
     "start:backend": "pnpm --filter @future/backend start",
+    "start:api": "node scripts/start-api.mjs",
     "start:indexer": "pnpm --filter @future/indexer start",
     "indexer:reconcile": "pnpm --filter @future/indexer reconcile",
     "indexer:rebuild": "pnpm --filter @future/indexer rebuild",

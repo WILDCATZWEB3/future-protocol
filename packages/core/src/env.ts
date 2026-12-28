@@ -21,6 +21,7 @@ export const envSchema = z.object({
   SOLANA_COMMITMENT: z.enum(["confirmed", "finalized"]).default("confirmed"),
   FUTURE_LAUNCHPAD_PROGRAM_ID: z.string().default(FUTURE_LAUNCHPAD_PROGRAM_ID),
   DATABASE_URL: z.string().min(1),
+  DATABASE_SCHEMA: z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/).optional(),
   BACKEND_URL: z.string().url().default("http://localhost:4000"),
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
   BACKEND_HOST: z.string().default("0.0.0.0"),
@@ -63,6 +64,7 @@ export const envSchema = z.object({
   INDEXER_MAX_RETRIES: int(5),
   INDEXER_RETRY_BASE_MS: int(500),
   INDEXER_HEALTH_PORT: int(4100),
+  INDEXER_HEALTH_HOST: z.string().optional(),
   INDEXER_FETCH_METADATA: bool(true),
 
   GRADUATION_WORKER_ENABLED: bool(true),
@@ -77,10 +79,21 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+/** Points a PostgreSQL URL at one schema, leaving the credentials untouched. */
+export function withSchema(url: string, schema: string): string {
+  const i = url.indexOf("?");
+  const base = i < 0 ? url : url.slice(0, i);
+  const params = new URLSearchParams(i < 0 ? "" : url.slice(i + 1));
+  params.set("schema", schema);
+  return base + "?" + params.toString();
+}
+
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const cleaned: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(source)) cleaned[k] = v === "" ? undefined : v;
+  cleaned.FUTURE_LAUNCHPAD_PROGRAM_ID ??= cleaned.FUTURE_PROGRAM_ID;
   const env = envSchema.parse(cleaned);
+  if (env.DATABASE_SCHEMA) env.DATABASE_URL = withSchema(env.DATABASE_URL, env.DATABASE_SCHEMA);
   if (env.FUTURE_LAUNCHPAD_PROGRAM_ID !== FUTURE_LAUNCHPAD_PROGRAM_ID) {
     throw new Error("FUTURE_LAUNCHPAD_PROGRAM_ID does not match the bundled IDL");
   }

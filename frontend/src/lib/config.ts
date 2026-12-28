@@ -20,7 +20,7 @@ export const config = {
   network,
   rpcUrl: process.env.NEXT_PUBLIC_SOLANA_RPC_URL || DEFAULT_RPC[network],
   backendUrl: (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000").replace(/\/$/, ""),
-  programId: process.env.NEXT_PUBLIC_FUTURE_LAUNCHPAD_PROGRAM_ID || FUTURE_LAUNCHPAD_PROGRAM_ID,
+  programId: process.env.NEXT_PUBLIC_FUTURE_LAUNCHPAD_PROGRAM_ID || process.env.NEXT_PUBLIC_PROGRAM_ID || FUTURE_LAUNCHPAD_PROGRAM_ID,
 };
 
 export const NETWORK_LABEL: Record<Network, string> = { devnet: "Devnet", "mainnet-beta": "Mainnet", localnet: "Localnet" };

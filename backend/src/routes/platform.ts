@@ -67,7 +67,14 @@ export function platformRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/api/platform/stats", async () => platformStats(db));
 
   app.get("/api/health", async (_req, reply) => {
-    const check = async (fn: () => Promise<unknown>) => { try { await fn(); return true; } catch { return false; } };
+    // Bounded so a slow upstream can't stall the platform health probe.
+    const check = async (fn: () => Promise<unknown>) => {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("timeout")), 3000); })]);
+        return true;
+      } catch { return false; } finally { clearTimeout(timer); }
+    };
     const [database, rpc] = await Promise.all([check(() => db.$queryRaw`SELECT 1`), check(() => ctx.client.rpc.getSlot(ctx.client.commitment))]);
     const state = database ? await db.indexerState.findUnique({ where: { id: INDEXER_ID } }) : null;
     const lag = state?.heartbeatAt ? Date.now() - state.heartbeatAt.getTime() : null;
