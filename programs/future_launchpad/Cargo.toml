@@ -1,0 +1,25 @@
+[package]
+name = "future_launchpad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "FUTURE Solana token launchpad"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "future_launchpad"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+# Build against mainnet DEX program IDs. Without it the program targets Devnet.
+mainnet = []
+
+[dependencies]
+anchor-lang = { version = "=0.31.1", features = ["init-if-needed"] }
+anchor-spl = "=0.31.1"
+mpl-token-metadata = "=5.1.1"

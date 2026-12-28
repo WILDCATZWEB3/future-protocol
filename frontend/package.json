@@ -1,0 +1,9 @@
+{
+  "name": "@future/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FUTURE web app (Next.js). Implemented in a later stage.",
+  "dependencies": {
+    "@future/shared": "workspace:*"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@future/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FUTURE on-chain event indexer. Implemented in a later stage.",
+  "dependencies": {
+    "@future/shared": "workspace:*"
+  }
+}

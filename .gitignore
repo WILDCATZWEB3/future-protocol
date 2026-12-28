@@ -1,22 +1,14 @@
-# Build outputs
+.devnet-keys/
 target/
-dist/
-build/
-.next/
-out/
 node_modules/
 .anchor/
 test-ledger/
-
-# Secrets & local env
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *-keypair.json
-*.pem
-*.key
-
-# Logs & OS
 *.log
 .DS_Store
-Thumbs.db
+dist/
+.next/
+tests/fixtures/

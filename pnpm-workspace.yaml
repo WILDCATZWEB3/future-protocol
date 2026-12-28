@@ -1,5 +1,6 @@
 packages:
-  - "sdk/typescript"
-  - "backend/api"
-  - "app/web"
-  - "tests"
+  - packages/*
+  - tests
+  - backend
+  - indexer
+  - frontend

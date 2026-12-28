@@ -1,0 +1,9 @@
+{
+  "name": "@future/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FUTURE API service (Node.js, PostgreSQL). Implemented in a later stage.",
+  "dependencies": {
+    "@future/shared": "workspace:*"
+  }
+}

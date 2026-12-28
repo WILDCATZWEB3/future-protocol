@@ -6,21 +6,17 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-future_core = "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR"
-future_vault = "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
-future_registry = "82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9"
+future_launchpad = "7YdDo785SoGKoEp6KkAwdgVD4zq6dH7RY5BNdVVhK7oC"
 
 [programs.devnet]
-future_core = "3r5AajVLvu82sjEMCbqa96ZFZS2p7EZPuk33PrTTMFgR"
-future_vault = "Efg3mSuzrYvzNwVtFK82pNi4K69XuHSVMERT2T1EYVrb"
-future_registry = "82hGPm8XhBur7nYKAGkw4aNeUayKsutAKLGEz4k3xoC9"
+future_launchpad = "7YdDo785SoGKoEp6KkAwdgVD4zq6dH7RY5BNdVVhK7oC"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "localnet"
-wallet = "~/.config/solana/id.json"
+cluster = "devnet"
+wallet = ".devnet-keys/deployer.json"
 
 [scripts]
-test = "pnpm --filter @future-protocol/tests test"
+test = "bash scripts/test-local.sh"
