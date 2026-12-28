@@ -12,7 +12,7 @@ FUTURE is a Solana token launchpad. Creators launch tokens on a bonding curve; w
 | `packages/core` | Shared chain client, database access, indexing engine and analytics |
 | `backend` | Fastify API and Prisma schema |
 | `indexer` | Event indexer and graduation worker |
-| `frontend` | Next.js web app, later stage |
+| `frontend` | Next.js web app |
 | `scripts` | Simulation, local testing, Devnet deployment |
 | `docs` | Documentation |
 
@@ -103,4 +103,4 @@ Tokens not needed by the pool are burned. The program targets Devnet DEX address
 - The indexer decodes program instructions and events, deduplicates by signature and event index, and reconciles missed signatures. `pnpm indexer:rebuild` replays history and keeps off-chain data such as profiles, reports and admin logs.
 - The graduation worker moves `MigrationPending` curves into their chosen DEX pool and retries failures.
 - The backend serves the endpoints in `docs/api.md`. Launch transactions are verified on chain before a token is shown.
-- The frontend will use Solana Wallet Adapter (Phantom, Solflare, Backpack) and quote trades with the shared curve math.
+- The frontend uses Solana Wallet Adapter (Phantom, Solflare, Backpack). It builds trade instructions from the IDL, quotes through the API's on-chain quote endpoint, checks server-built transactions before signing, and reads live updates from `/api/stream`.

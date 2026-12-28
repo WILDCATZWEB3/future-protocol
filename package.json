@@ -18,7 +18,7 @@
     "smoke:devnet": "pnpm --filter @future/tests smoke",
     "typecheck": "pnpm db:generate && pnpm -r typecheck",
     "build": "pnpm build:program && pnpm build:services",
-    "test": "pnpm test:rust && pnpm test:shared && pnpm simulate && pnpm test:services && pnpm test:program",
+    "test": "pnpm test:rust && pnpm test:shared && pnpm simulate && pnpm test:services && pnpm test:frontend && pnpm test:program",
     "idl:sync": "mkdir -p packages/shared/idl && cp target/idl/future_launchpad.json target/types/future_launchpad.ts packages/shared/idl/",
     "db:generate": "pnpm --filter @future/core generate",
     "db:migrate": "pnpm --filter @future/backend db:migrate",
@@ -33,7 +33,13 @@
     "test:indexer": "bash scripts/test-services.sh indexer",
     "test:services": "bash scripts/test-services.sh",
     "test:integration": "bash scripts/test-integration.sh",
-    "build:services": "pnpm db:generate && pnpm -r build"
+    "build:services": "pnpm db:generate && pnpm -r build",
+    "dev:frontend": "pnpm --filter @future/frontend dev",
+    "start:frontend": "pnpm --filter @future/frontend start",
+    "build:frontend": "pnpm --filter @future/frontend build",
+    "test:frontend": "pnpm --filter @future/frontend test",
+    "test:e2e": "pnpm --filter @future/frontend test:e2e",
+    "test:flow": "bash scripts/test-frontend-flow.sh"
   },
   "devDependencies": {
     "typescript": "^5.8.2"
@@ -46,7 +52,9 @@
       "bigint-buffer",
       "@prisma/client",
       "@prisma/engines",
-      "prisma"
+      "prisma",
+      "sharp",
+      "unrs-resolver"
     ]
   }
 }

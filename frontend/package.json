@@ -2,8 +2,41 @@
   "name": "@future/frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "FUTURE web app (Next.js). Implemented in a later stage.",
+  "description": "FUTURE web app (Next.js).",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "start": "next start",
+    "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node e2e/responsive.mjs"
+  },
   "dependencies": {
-    "@future/shared": "workspace:*"
+    "@future/shared": "workspace:*",
+    "@solana/wallet-adapter-base": "^0.9.28",
+    "@solana/wallet-adapter-phantom": "^0.9.30",
+    "@solana/wallet-adapter-react": "^0.15.40",
+    "@solana/wallet-adapter-solflare": "^0.6.34",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^6.0.0",
+    "buffer": "^6.0.3",
+    "lightweight-charts": "^5.4.0",
+    "next": "15.5.31",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "^1.55.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.2.4"
   }
 }

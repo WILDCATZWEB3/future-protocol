@@ -12,3 +12,5 @@ test-ledger/
 dist/
 .next/
 tests/fixtures/
+tsconfig.tsbuildinfo
+frontend/next-env.d.ts
