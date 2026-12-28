@@ -10,7 +10,7 @@ import { TxStatusView } from "@/components/TxStatus";
 import { StatusBadge } from "@/components/ui";
 import { AppWalletContext, type AppWallet } from "@/components/WalletProvider";
 import { mobileWalletLink } from "@/components/WalletButton";
-import { NAV } from "@/components/Navbar";
+import { Footer, NAV } from "@/components/Navbar";
 import type { Resource } from "@/lib/hooks";
 import type { ChartData, QuoteResponse, TokenDetail } from "@/lib/types";
 
@@ -100,7 +100,7 @@ describe("trading terminal", () => {
   }
 
   it("quotes a preset buy and shows rejection without success", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(q))));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...q, mint }))));
     const w = wallet();
     const traded = vi.fn();
     render(<AppWalletContext.Provider value={w}><TradeTerminal token={token} onTraded={traded} /></AppWalletContext.Provider>);
@@ -109,6 +109,18 @@ describe("trading terminal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Buy CATZTURE" }));
     await waitFor(() => expect(screen.getByTestId("tx-status").getAttribute("data-status")).toBe("rejected"));
     expect(traded).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses a quote whose minimum output ignores the slippage setting", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...q, mint, minOut: "0" }))));
+    const w = wallet();
+    render(<AppWalletContext.Provider value={w}><TradeTerminal token={token} onTraded={vi.fn()} /></AppWalletContext.Provider>);
+    await userEvent.click(screen.getByText("1"));
+    await screen.findByTestId("quote-details");
+    await userEvent.click(screen.getByRole("button", { name: "Buy CATZTURE" }));
+    await waitFor(() => expect(screen.getByTestId("tx-status").getAttribute("data-status")).toBe("failed"));
+    expect(w.execute).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
@@ -161,6 +173,12 @@ describe("chart", () => {
 describe("navigation and wallet", () => {
   it("has all eight pages", () => {
     expect(NAV.map((n) => n[1])).toEqual(["Home", "Explore", "Launch", "Trending", "Graduated", "Portfolio", "Leaderboard", "Documentation"]);
+  });
+  it("keeps site-level X and Telegram links out of the footer", () => {
+    const { container } = render(<Footer />);
+    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(hrefs.every((h) => h.startsWith("/"))).toBe(true);
   });
   it("builds mobile wallet links", () => {
     expect(mobileWalletLink("Phantom", "https://futurelaunch.live/explore")).toContain("phantom.app/ul/browse/https%3A%2F%2Ffuturelaunch.live%2Fexplore");

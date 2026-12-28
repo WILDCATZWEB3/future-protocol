@@ -16,9 +16,12 @@ import { DEX_PROGRAMS, SEEDS, DEFAULTS, type Reserves } from "@future/shared";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const MPL = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 export const LOADER = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");
-export const RAYDIUM = new PublicKey(DEX_PROGRAMS.raydiumCpmmDevnet);
+/** Set TEST_CLUSTER=mainnet to run against the mainnet build and mainnet DEX fixtures. */
+export const MAINNET = process.env.TEST_CLUSTER === "mainnet";
+export const RAYDIUM = new PublicKey(MAINNET ? DEX_PROGRAMS.raydiumCpmmMainnet : DEX_PROGRAMS.raydiumCpmmDevnet);
+export const RAYDIUM_FEE = new PublicKey(MAINNET ? DEX_PROGRAMS.raydiumCreatePoolFeeMainnet : DEX_PROGRAMS.raydiumCreatePoolFeeDevnet);
 export const METEORA = new PublicKey(DEX_PROGRAMS.meteoraDammV2);
-export const RAYDIUM_CONFIG = new PublicKey("5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy");
+export const RAYDIUM_CONFIG = new PublicKey(MAINNET ? "D4FPEruKEHrG5TenZ2mpDGEfu1iUvTiqBxvpU8HLBvC2" : "5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy");
 export const METEORA_CONFIG = new PublicKey("9m3uWcWo37E7eUz9MQubmx28H3PUrir7FfLyQfZzADY");
 
 export const bn = (v: bigint | number) => new BN(v.toString());
@@ -141,7 +144,7 @@ export class Client {
         meta(getAssociatedTokenAddressSync(lp, auth, true), true),
         meta(pda([s("pool_vault"), pool.toBuffer(), m0.toBuffer()], RAYDIUM), true),
         meta(pda([s("pool_vault"), pool.toBuffer(), m1.toBuffer()], RAYDIUM), true),
-        meta(new PublicKey(DEX_PROGRAMS.raydiumCreatePoolFeeDevnet), true),
+        meta(RAYDIUM_FEE, true),
         meta(pda([s("observation"), pool.toBuffer()], RAYDIUM), true),
         meta(SYSVAR_RENT_PUBKEY),
       ];

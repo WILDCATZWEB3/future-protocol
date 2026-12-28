@@ -5,17 +5,29 @@ import bs58 from "bs58";
 import { errMsg, type Env, type Indexer, type Logger } from "@future/core";
 import type { GraduationWorker } from "./graduation";
 
-export function loadCrank(env: Env): Keypair | null {
-  if (env.GRADUATION_CRANK_SECRET) {
-    const s = env.GRADUATION_CRANK_SECRET.trim();
-    return Keypair.fromSecretKey(s.startsWith("[") ? Uint8Array.from(JSON.parse(s)) : bs58.decode(s));
+/** Parses a crank key without letting parser errors echo any of the secret. */
+function parseCrank(raw: string, source: string): Keypair {
+  const s = raw.trim();
+  try {
+    const bytes = s.startsWith("[") ? Uint8Array.from(JSON.parse(s) as number[]) : bs58.decode(s);
+    return Keypair.fromSecretKey(bytes);
+  } catch {
+    throw new Error(`${source} is not a valid base58 or JSON keypair`);
   }
-  if (env.GRADUATION_CRANK_KEYPAIR_PATH) {
+}
+
+export function loadCrank(env: Env): Keypair | null {
+  let crank: Keypair | null = null;
+  if (env.GRADUATION_CRANK_SECRET) crank = parseCrank(env.GRADUATION_CRANK_SECRET, "GRADUATION_CRANK_SECRET");
+  else if (env.GRADUATION_CRANK_KEYPAIR_PATH) {
     for (const p of [resolve(env.GRADUATION_CRANK_KEYPAIR_PATH), resolve("..", env.GRADUATION_CRANK_KEYPAIR_PATH)]) {
-      if (existsSync(p)) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8"))));
+      if (existsSync(p)) { crank = parseCrank(readFileSync(p, "utf8"), "GRADUATION_CRANK_KEYPAIR_PATH"); break; }
     }
   }
-  return null;
+  if (crank && env.SOLANA_NETWORK === "mainnet-beta" && env.ADMIN_WALLETS.includes(crank.publicKey.toBase58())) {
+    throw new Error("The graduation crank must be a separate wallet from every ADMIN_WALLETS entry on mainnet-beta");
+  }
+  return crank;
 }
 
 export interface Loop { name: string; every: number; fn: () => Promise<unknown> }

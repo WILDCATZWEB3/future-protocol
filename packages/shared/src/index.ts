@@ -14,5 +14,10 @@ export const DEX_PROGRAMS = {
   raydiumCpmmMainnet: "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
   raydiumCreatePoolFeeMainnet: "DNXgeM9EiiaAbaWvwjHj9fQQLAX5ZsfHyvmYUNRAdNC8",
 } as const;
+/** Size of the Metaplex metadata account created for each launch. */
+export const METADATA_ACCOUNT_SIZE = 607;
+/** Protocol fee Metaplex charges when it creates a metadata account. */
+export const METADATA_CREATE_FEE_LAMPORTS = 10_000_000n;
+
 export type GraduationDestination = "Meteora" | "Raydium";
 export type CurveStatus = "Active" | "Graduating" | "Graduated" | "MigrationPending" | "MigrationFailed";

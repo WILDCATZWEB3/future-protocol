@@ -5,7 +5,7 @@ import { Keypair } from "@solana/web3.js";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { initialCurve, quoteBuy, quoteSell } from "@future/shared";
-import { loadEnv, withSchema, aggregateHolders, buildChart, cleanText, priceString, realizedPnl, trendingScore, type ChartTrade, type TrendTrade } from "@future/core";
+import { dexAddresses, loadEnv, withSchema, aggregateHolders, buildChart, cleanText, priceString, realizedPnl, trendingScore, type ChartTrade, type TrendTrade } from "@future/core";
 import { resolveTicker } from "../src/routes/launch";
 import { verifyWalletSignature } from "../src/auth";
 import { sniffImage } from "../src/storage";
@@ -107,4 +107,19 @@ test("deployment environment aliases and dedicated schema", () => {
   assert.equal(env.FUTURE_LAUNCHPAD_PROGRAM_ID, id);
   assert.throws(() => loadEnv({ DATABASE_URL: "postgresql://u@db/app", FUTURE_PROGRAM_ID: "other" }));
   assert.throws(() => loadEnv({ DATABASE_URL: "postgresql://u@db/app", DATABASE_SCHEMA: "bad;schema" }));
+  assert.throws(() => loadEnv({ DATABASE_URL: "postgresql://u@db/app", FUTURE_LAUNCHPAD_PROGRAM_ID: id, FUTURE_PROGRAM_ID: "other" }), /different values/);
+});
+
+test("mainnet environment refuses test-cluster settings", () => {
+  const m = (o: Record<string, string> = {}) => loadEnv({ DATABASE_URL: "postgresql://u@db/app", SOLANA_NETWORK: "mainnet-beta", ...o });
+  assert.throws(() => m(), /SOLANA_RPC_URL must be set/);
+  assert.throws(() => m({ SOLANA_RPC_URL: "https://api.devnet.solana.com" }), /test cluster/);
+  assert.throws(() => m({ SOLANA_RPC_URL: "https://rpc.example.com", SOLANA_WS_URL: "wss://api.devnet.solana.com" }), /test cluster/);
+  assert.throws(() => m({ SOLANA_RPC_URL: "https://rpc.example.com", RAYDIUM_CPMM_PROGRAM_ID: "DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb" }), /mainnet Raydium/);
+  assert.throws(() => m({ SOLANA_RPC_URL: "https://rpc.example.com", RAYDIUM_CREATE_POOL_FEE: "3oE58BKVt8KuYkGxx8zBojugnymWmBiyafWgMrnb6eYy" }), /mainnet Raydium/);
+  const env = m({ SOLANA_NETWORK: "mainnet", SOLANA_RPC_URL: "https://rpc.example.com", SOLANA_WS_URL: "wss://rpc.example.com" });
+  assert.equal(env.SOLANA_NETWORK, "mainnet-beta");
+  const dex = dexAddresses(env);
+  assert.equal(dex.raydium, "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C");
+  assert.equal(dex.raydiumFee, "DNXgeM9EiiaAbaWvwjHj9fQQLAX5ZsfHyvmYUNRAdNC8");
 });

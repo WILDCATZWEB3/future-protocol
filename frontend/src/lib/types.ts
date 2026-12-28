@@ -113,7 +113,7 @@ export interface PreparedLaunch {
     name: string; ticker: string; image: string | null; creator: string; totalSupply: Amount; decimals: number;
     curveAllocation: Amount; migrationAllocation: Amount; graduationDestination: GraduationDestination;
     graduationThreshold: Amount; initialPrice: string; initialMarketCap: Amount; platformFeeBps: number; creatorFeeBps: number;
-    estimatedCost: { launchFee: Amount; rentLamports: Amount; networkFeeLamports: Amount; totalLamports: Amount };
+    estimatedCost: { launchFee: Amount; rentLamports: Amount; metadataFeeLamports?: Amount; networkFeeLamports: Amount; totalLamports: Amount };
   };
 }
 

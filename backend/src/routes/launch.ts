@@ -3,7 +3,7 @@ import { z } from "zod";
 import { Keypair } from "@solana/web3.js";
 import {
   CurveError, DEFAULTS, finalTicker, initialCurve, MAX_CURVE_ALLOCATION_BPS, MAX_DECIMALS, MAX_TOTAL_SUPPLY, MIN_CURVE_ALLOCATION_BPS,
-  MIN_DECIMALS, MIN_TOTAL_SUPPLY, normalizeBaseTicker, TickerError, TICKER_SUFFIX, MAX_BASE_TICKER_LEN,
+  METADATA_ACCOUNT_SIZE, METADATA_CREATE_FEE_LAMPORTS, MIN_DECIMALS, MIN_TOTAL_SUPPLY, normalizeBaseTicker, TickerError, TICKER_SUFFIX, MAX_BASE_TICKER_LEN,
 } from "@future/shared";
 import { ensureUser, errMsg, marketCap, priceString, serializeTx, SOCIAL_HOSTS, TxVerificationError, type ConfigAccount } from "@future/core";
 import { explorer, type Ctx } from "../context";
@@ -132,7 +132,7 @@ export function launchRoutes(app: FastifyInstance, ctx: Ctx) {
     if (ephemeral) tx.sign([ephemeral]);
 
     // mint, curve vault, LaunchCurve, TickerRegistry, Metaplex metadata, SOL vault
-    const sizes = [82, 165, LAUNCH_CURVE_SIZE, TICKER_REGISTRY_SIZE, 679, 0];
+    const sizes = [82, 165, LAUNCH_CURVE_SIZE, TICKER_REGISTRY_SIZE, METADATA_ACCOUNT_SIZE, 0];
     const rent = (await Promise.all(sizes.map((s) => client.rpc.getMinimumBalanceForRentExemption(s)))).reduce((a, x) => a + x, 0);
     const fee = (await client.rpc.getFeeForMessage(tx.message).catch(() => null))?.value ?? 10_000;
 
@@ -152,7 +152,8 @@ export function launchRoutes(app: FastifyInstance, ctx: Ctx) {
         graduationThreshold: cfg.graduationThreshold, initialPrice: priceString(curve.virtualSol, curve.virtualToken, tk.decimals),
         initialMarketCap: marketCap(curve.virtualSol, curve.virtualToken, supply),
         platformFeeBps: cfg.platformFeeBps, creatorFeeBps,
-        estimatedCost: { launchFee: 0n, rentLamports: BigInt(rent), networkFeeLamports: BigInt(fee), totalLamports: BigInt(rent + fee) },
+        estimatedCost: { launchFee: 0n, rentLamports: BigInt(rent), metadataFeeLamports: METADATA_CREATE_FEE_LAMPORTS, networkFeeLamports: BigInt(fee),
+          totalLamports: BigInt(rent + fee) + METADATA_CREATE_FEE_LAMPORTS },
       },
     };
   });

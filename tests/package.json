@@ -6,6 +6,7 @@
   "scripts": {
     "test": "tsx --test --test-concurrency=1 launchpad.test.ts",
     "smoke": "tsx devnet-smoke.ts",
+    "onchain-config": "tsx config-cli.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json"
   },

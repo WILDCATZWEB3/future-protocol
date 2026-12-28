@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
+import { checkPublicEnv } from "./src/lib/env-check";
 
 // Pick up browser-safe NEXT_PUBLIC_* values from the monorepo root .env.
 const rootEnv = path.resolve(process.cwd(), "../.env");
@@ -10,6 +11,9 @@ if (existsSync(rootEnv)) {
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
   }
 }
+
+const envProblems = checkPublicEnv(process.env);
+if (envProblems.length) throw new Error("Invalid frontend environment:\n" + envProblems.join("\n"));
 
 const config: NextConfig = {
   reactStrictMode: true,

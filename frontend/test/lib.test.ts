@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } from "@solana/web3.js";
 import bs58 from "bs58";
 import { api, ApiError, apiUrl, errorMessage, FILTERS, isFilter, request, waitForLaunch } from "@/lib/api";
-import { associatedTokenAddress, claimCreatorFeesInstruction, decodeTransaction, inspectPrepared, isRejection, pdas, programError, programId, signAndSend, tradeInstruction, walletErrorMessage, type TxState } from "@/lib/chain";
+import { cleanLaunchName, estimateLaunchCost, verifyConfigArgs, verifyLaunchArgs, associatedTokenAddress, claimCreatorFeesInstruction, decodeTransaction, inspectPrepared, isRejection, pdas, programError, programId, signAndSend, tradeInstruction, walletErrorMessage, type TxState } from "@/lib/chain";
 import { chartSeries, pricePrecision, TIMEFRAMES } from "@/lib/chart";
-import { explorerUrl, networkFromGenesis, parseNetwork } from "@/lib/config";
+import { dexUrl, explorerUrl, networkFromGenesis, parseNetwork } from "@/lib/config";
+import { checkPublicEnv } from "@/lib/env-check";
+import idl from "@future/shared/idl";
 import { formatBps, formatPrice, formatSol, formatTokens, parseUnits, safeUrl, shortAddress, unitsToString } from "@/lib/format";
 import { loadSession, saveSession, signIn } from "@/lib/session";
 import { previewTicker, sanitizeBaseTicker } from "@/lib/ticker";
@@ -217,6 +219,48 @@ describe("chain helpers", () => {
     expect(() => inspectPrepared(round, { payer: mint.publicKey.toBase58(), instruction: "buy" })).toThrow(/fee payer/);
     const evil = vtx([ix, SystemProgram.transfer({ fromPubkey: trader.publicKey, toPubkey: mint.publicKey, lamports: 1 })]);
     expect(() => inspectPrepared(evil, { payer: trader.publicKey.toBase58(), instruction: "buy" })).toThrow(/unexpected program/);
+    const pricey = vtx([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000_000_000 }), ix]);
+    expect(() => inspectPrepared(pricey, { payer: trader.publicKey.toBase58(), instruction: "buy" })).toThrow(/priority fee/);
+    const fair = vtx([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 }), ix]);
+    expect(() => inspectPrepared(fair, { payer: trader.publicKey.toBase58(), instruction: "buy" })).not.toThrow();
+  });
+
+  const raw = (name: string, body: Buffer, accounts: Record<string, PublicKey> = {}) => {
+    const d = idl.instructions.find((i) => i.name === name)!;
+    const keys = d.accounts.map((a: any) => ({ pubkey: accounts[a.name] ?? (a.address ? new PublicKey(a.address) : programId()), isSigner: !!a.signer, isWritable: !!a.writable }));
+    return new TransactionInstruction({ programId: programId(), keys, data: Buffer.concat([Buffer.from(d.discriminator), body]) });
+  };
+  const le = (v: bigint | number, n: number) => { const b = Buffer.alloc(n); if (n === 8) b.writeBigUInt64LE(BigInt(v)); else if (n === 4) b.writeUInt32LE(Number(v)); else if (n === 2) b.writeUInt16LE(Number(v)); else b[0] = Number(v); return b; };
+  const str = (s: string) => Buffer.concat([le(Buffer.byteLength(s), 4), Buffer.from(s)]);
+
+  it("verifies the arguments of a prepared launch", () => {
+    const want = { name: "Catz", baseTicker: "CATZ", uri: "https://example.com/m.json", destination: "Raydium" as const, totalSupply: 10n ** 15n, decimals: 6, curveAllocation: 8n * 10n ** 14n, creatorFeeEnabled: true };
+    const body = Buffer.concat([str(want.name), str(want.baseTicker), str(want.uri), le(1, 1), le(want.totalSupply, 8), le(6, 1), le(want.curveAllocation, 8), le(1, 1)]);
+    const call = inspectPrepared(vtx([raw("create_launch", body, { creator: trader.publicKey, mint: mint.publicKey })]), { payer: trader.publicKey.toBase58(), instruction: "create_launch" });
+    expect(call.account("mint")).toBe(mint.publicKey.toBase58());
+    expect(() => verifyLaunchArgs(call.args, want)).not.toThrow();
+    expect(() => verifyLaunchArgs(call.args, { ...want, destination: "Meteora" })).toThrow(/doesn't match/);
+    expect(() => verifyLaunchArgs(call.args, { ...want, totalSupply: 1n })).toThrow(/doesn't match/);
+    expect(() => verifyLaunchArgs(call.args.subarray(0, 20), want)).toThrow(/malformed/);
+    expect(cleanLaunchName("  Ca\u200Btz ")).toBe("Catz");
+  });
+
+  it("verifies the arguments of a prepared config update", () => {
+    const recipient = Keypair.generate().publicKey;
+    const want = { feeRecipient: recipient.toBase58(), platformFeeBps: 50, creatorFeeBps: 25, graduationThreshold: 75_000_000_000n, paused: false };
+    const body = Buffer.concat([recipient.toBuffer(), le(50, 2), le(25, 2), le(want.graduationThreshold, 8), le(0, 1)]);
+    const prep = (b: Buffer, extra: Record<string, PublicKey> = {}) => inspectPrepared(vtx([raw("update_config", b, { admin: trader.publicKey, config: mint.publicKey, ...extra })]), { payer: trader.publicKey.toBase58(), instruction: "update_config" });
+    const ok = prep(Buffer.concat([body, le(0, 1)]));
+    expect(() => verifyConfigArgs(ok, want)).not.toThrow();
+    expect(() => verifyConfigArgs(ok, { ...want, feeRecipient: trader.publicKey.toBase58() })).toThrow(/doesn't match/);
+    expect(() => verifyConfigArgs(prep(Buffer.concat([body, le(1, 1), mint.publicKey.toBuffer()])), want)).toThrow(/doesn't match/);
+    expect(() => verifyConfigArgs(prep(Buffer.concat([body, le(0, 1)]), { raydium_amm_config: recipient }), want)).toThrow(/doesn't match/);
+  });
+
+  it("includes the Metaplex metadata fee in the launch estimate", async () => {
+    const c = await estimateLaunchCost({ getMinimumBalanceForRentExemption: async (n: number) => (n + 128) * 2575 } as any);
+    expect(c.metadataFee).toBe(10_000_000n);
+    expect(c.total).toBe(15_672_425n);
   });
 
   it("classifies wallet and program errors", () => {
@@ -263,6 +307,20 @@ describe("config and validation", () => {
     expect(networkFromGenesis("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d")).toBe("mainnet-beta");
     expect(explorerUrl("tx", "abc", "devnet")).toBe("https://explorer.solana.com/tx/abc?cluster=devnet");
     expect(explorerUrl("tx", "abc", "mainnet-beta")).toBe("https://explorer.solana.com/tx/abc");
+    expect(dexUrl("Meteora", "pool", "mint", "mainnet-beta")).toBe("https://app.meteora.ag/dammv2/pool");
+    expect(dexUrl("Raydium", "pool", "mint", "mainnet-beta")).toBe("https://raydium.io/swap/?inputMint=sol&outputMint=mint");
+  });
+  it("validates the public Solana environment", () => {
+    expect(checkPublicEnv({})).toEqual([]);
+    expect(checkPublicEnv({ NEXT_PUBLIC_SOLANA_NETWORK: "devnet", NEXT_PUBLIC_SOLANA_RPC_URL: "https://api.devnet.solana.com" })).toEqual([]);
+    expect(checkPublicEnv({ NEXT_PUBLIC_SOLANA_NETWORK: "mainet" })).toHaveLength(1);
+    expect(checkPublicEnv({ NEXT_PUBLIC_SOLANA_NETWORK: "devnet", NEXT_PUBLIC_SOLANA_CLUSTER: "mainnet-beta" })).toHaveLength(1);
+    expect(checkPublicEnv({ NEXT_PUBLIC_FUTURE_LAUNCHPAD_PROGRAM_ID: "a", NEXT_PUBLIC_PROGRAM_ID: "b" })).toHaveLength(1);
+    const main = { NEXT_PUBLIC_SOLANA_CLUSTER: "mainnet", NEXT_PUBLIC_BACKEND_URL: "https://api.futurelaunch.live" };
+    expect(checkPublicEnv(main)).toHaveLength(1);
+    expect(checkPublicEnv({ ...main, NEXT_PUBLIC_SOLANA_RPC_URL: "https://api.devnet.solana.com" })).toHaveLength(1);
+    expect(checkPublicEnv({ ...main, NEXT_PUBLIC_SOLANA_RPC_URL: "https://api.mainnet-beta.solana.com" })).toHaveLength(1);
+    expect(checkPublicEnv({ ...main, NEXT_PUBLIC_SOLANA_RPC_URL: "https://rpc.example.com" })).toEqual([]);
   });
   it("validates social URLs", () => {
     expect(urlError("https://x.com/a", HOSTS.twitter)).toBeNull();

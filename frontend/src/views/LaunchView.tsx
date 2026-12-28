@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keypair } from "@solana/web3.js";
 import { api, errorMessage, waitForLaunch } from "@/lib/api";
-import { decodeTransaction, estimateLaunchCost, inspectPrepared, type TxState } from "@/lib/chain";
+import { cleanLaunchName, decodeTransaction, estimateLaunchCost, inspectPrepared, verifyLaunchArgs, type TxState } from "@/lib/chain";
 import { explorerUrl } from "@/lib/config";
 import { formatBps, formatPrice, formatSol, formatTokens, toBig, unitsToString } from "@/lib/format";
 import { useDebounced, useResource } from "@/lib/hooks";
@@ -128,7 +128,12 @@ function Wizard({ cfg }: { cfg: LaunchConfig }) {
       });
       if (p.mint !== mint || p.finalTicker !== ticker.final) throw new Error("The prepared launch doesn't match what you approved.");
       const vtx = decodeTransaction(p.transaction);
-      inspectPrepared(vtx, { payer: w.address, instruction: "create_launch", mustInclude: [mint] });
+      const call = inspectPrepared(vtx, { payer: w.address, instruction: "create_launch", mustInclude: [mint] });
+      if (call.account("creator") !== w.address || call.account("mint") !== mint) throw new Error("The prepared launch doesn't match what you approved.");
+      verifyLaunchArgs(call.args, {
+        name: cleanLaunchName(name), baseTicker: ticker.base, uri: p.metadataUri, destination: dest,
+        totalSupply: econ.supply, decimals: tk.decimals, curveAllocation: econ.curve, creatorFeeEnabled: tk.creatorFeeEnabled,
+      });
       setPrepared(p);
       setPhase(null);
       const r = await w.execute({
@@ -326,6 +331,7 @@ function Wizard({ cfg }: { cfg: LaunchConfig }) {
                 <h3 className="eyebrow mb-1">Estimated launch cost</h3>
                 <Row label="Launch fee" value={formatSol(cfg.fees.launchFee)} />
                 <Row label="Account rent" value={cost.data ? formatSol(cost.data.rent, { digits: 6 }) : cost.error ? "Unavailable" : "…"} />
+                <Row label="Metaplex metadata fee" value={cost.data ? formatSol(cost.data.metadataFee, { digits: 6 }) : cost.error ? "Unavailable" : "…"} />
                 <Row label="Network fee" value={cost.data ? formatSol(cost.data.network, { digits: 9 }) : cost.error ? "Unavailable" : "…"} />
                 <Row label="Total" value={launchCost !== null ? formatSol(launchCost, { digits: 6 }) : "—"} className="border-t border-line" />
                 {cost.error && <Button size="sm" variant="ghost" onClick={cost.reload}>Retry estimate</Button>}

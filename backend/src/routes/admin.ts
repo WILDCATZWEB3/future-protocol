@@ -151,7 +151,11 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
     await ctx.auth.require(req, "moderator");
     const [state, cfg, slot, indexed, stuck, metaErrors] = await Promise.all([
       db.indexerState.findUnique({ where: { id: INDEXER_ID } }), client.fetchConfig().catch(() => null), client.rpc.getSlot(client.commitment).catch(() => null),
-      db.token.count(), db.graduationRecord.count({ where: { status: { in: ["MigrationPending", "Graduating"] }, updatedAt: { lt: new Date(Date.now() - 10 * 60_000) } } }),
+      db.token.count(), // updatedAt moves whenever the worker locks a record, so measure from when the curve became ready.
+      db.graduationRecord.count({ where: { status: { in: ["MigrationPending", "Graduating"] }, OR: [
+        { readyAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+        { readyAt: null, updatedAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+      ] } }),
       db.tokenMetadata.count({ where: { fetchError: { not: null } } }),
     ]);
     const feeVault = await client.rpc.getBalance(client.feeVault, client.commitment).catch(() => null);

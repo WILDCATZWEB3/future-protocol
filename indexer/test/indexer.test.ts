@@ -1,9 +1,10 @@
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { Keypair, PublicKey, SystemProgram, type TransactionInstruction } from "@solana/web3.js";
-import { aggregateHolders, INDEXED_INSTRUCTIONS, INDEXER_ID, Indexer, isPrivateIp, parseMetadata, toBig, TxVerificationError, withRetry } from "@future/core";
+import { assertCluster, MAINNET_GENESIS, loadEnv, aggregateHolders, INDEXED_INSTRUCTIONS, INDEXER_ID, Indexer, isPrivateIp, parseMetadata, toBig, TxVerificationError, withRetry } from "@future/core";
 import { FakeChain, randKey, randSig, resetDb, testDb, testLogger } from "@future/core/testing";
 import { GraduationWorker, type CrankSender } from "../src/graduation";
+import { loadCrank } from "../src/service";
 
 const db = testDb();
 const SOL = 1_000_000_000n;
@@ -17,6 +18,20 @@ beforeEach(async () => {
 after(() => db.$disconnect());
 
 describe("decoding", () => {
+  test("mainnet services check the RPC genesis hash", async () => {
+    const on = (h: string) => ({ getGenesisHash: async () => h });
+    await assertCluster(on(MAINNET_GENESIS), "mainnet-beta");
+    await assert.rejects(assertCluster(on("EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"), "mainnet-beta"), /not mainnet-beta/);
+    await assertCluster({ getGenesisHash: async () => { throw new Error("unused"); } }, "devnet");
+  });
+
+  test("requests v1 transactions from the RPC", async () => {
+    let asked: unknown;
+    (chain.rpc as any).getTransaction = async (_s: string, o: any) => { asked = o.maxSupportedTransactionVersion; return null; };
+    await chain.client.getTransaction(randSig());
+    assert.equal(asked, 1);
+  });
+
   test("decodes launch, trade and graduation instructions and events", async () => {
     const l = await chain.launch({ base: "CATZ" });
     const d = chain.client.decodeTransaction(l.sig, chain.txs.get(l.sig)!);
@@ -317,9 +332,38 @@ describe("graduation worker", () => {
     assert.equal((await w.build(c)).pool, chain.client.meteoraPool(l.mint, new PublicKey(fb)).toBase58());
   });
 
-  test("leaves another operator's attempt alone", async () => {
-    const { l, w } = await setup("Raydium");
+  test("leaves another operator's fresh attempt alone", async () => {
+    const { l, s, w } = await setup("Raydium");
+    chain.now = Math.floor(Date.now() / 1000);
     await ix.indexSignature(await chain.step(l.mint, "beginGraduation", randKey()));
     assert.equal((await w.tick())[l.mint], "skipped");
+    assert.deepEqual(s.sent, []);
+  });
+
+  test("completes an abandoned attempt from another operator", async () => {
+    const { l, s, w } = await setup("Raydium");
+    await ix.indexSignature(await chain.step(l.mint, "beginGraduation", randKey()));
+    assert.equal((await w.tick())[l.mint], "graduated");
+    assert.deepEqual(s.sent, ["complete_graduation"]);
+  });
+
+  test("retries a failed takeover without marking it failed", async () => {
+    const { l, s, w } = await setup("Raydium");
+    await ix.indexSignature(await chain.step(l.mint, "beginGraduation", randKey()));
+    s.failComplete = 1;
+    assert.equal((await w.tick())[l.mint], "failed");
+    assert.equal((await w.tick())[l.mint], "graduated");
+    assert.deepEqual(s.sent, ["complete_graduation", "complete_graduation"]);
+  });
+
+  test("loads the crank key without leaking it", () => {
+    const k = Keypair.generate();
+    const secret = JSON.stringify(Array.from(k.secretKey));
+    const e = (o: Record<string, string>) => loadEnv({ DATABASE_URL: "postgresql://u@db/app", ...o });
+    assert.ok(loadCrank(e({ GRADUATION_CRANK_SECRET: secret }))!.publicKey.equals(k.publicKey));
+    assert.throws(() => loadCrank(e({ GRADUATION_CRANK_SECRET: "[12,34,secret" })), (err: Error) => err.message === "GRADUATION_CRANK_SECRET is not a valid base58 or JSON keypair");
+    const main = { SOLANA_NETWORK: "mainnet-beta", SOLANA_RPC_URL: "https://rpc.example.com", GRADUATION_CRANK_SECRET: secret };
+    assert.ok(loadCrank(e(main)));
+    assert.throws(() => loadCrank(e({ ...main, ADMIN_WALLETS: k.publicKey.toBase58() })), /separate wallet/);
   });
 });

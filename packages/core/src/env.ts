@@ -75,6 +75,7 @@ export const envSchema = z.object({
   GRADUATION_RETRY_BASE_MS: int(30_000),
   GRADUATION_RENT_BUDGET_LAMPORTS: int(500_000_000),
   GRADUATION_PRIORITY_FEE_MICROLAMPORTS: int(0),
+  GRADUATION_TAKEOVER_MS: int(120_000),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -91,8 +92,24 @@ export function withSchema(url: string, schema: string): string {
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const cleaned: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(source)) cleaned[k] = v === "" ? undefined : v;
+  if (cleaned.FUTURE_LAUNCHPAD_PROGRAM_ID && cleaned.FUTURE_PROGRAM_ID && cleaned.FUTURE_LAUNCHPAD_PROGRAM_ID !== cleaned.FUTURE_PROGRAM_ID) {
+    throw new Error("FUTURE_LAUNCHPAD_PROGRAM_ID and FUTURE_PROGRAM_ID are both set to different values");
+  }
   cleaned.FUTURE_LAUNCHPAD_PROGRAM_ID ??= cleaned.FUTURE_PROGRAM_ID;
+  if (cleaned.SOLANA_NETWORK === "mainnet") cleaned.SOLANA_NETWORK = "mainnet-beta";
+  if (cleaned.SOLANA_NETWORK === "mainnet-beta" && !cleaned.SOLANA_RPC_URL) {
+    throw new Error("SOLANA_RPC_URL must be set explicitly when SOLANA_NETWORK is mainnet-beta");
+  }
   const env = envSchema.parse(cleaned);
+  if (env.SOLANA_NETWORK === "mainnet-beta") {
+    for (const k of ["SOLANA_RPC_URL", "SOLANA_WS_URL"] as const) {
+      const v = env[k];
+      if (v && /\b(devnet|testnet)\b/i.test(v)) throw new Error(`${k} points at a test cluster while SOLANA_NETWORK is mainnet-beta`);
+    }
+    if (env.RAYDIUM_CPMM_PROGRAM_ID && env.RAYDIUM_CPMM_PROGRAM_ID !== DEX_PROGRAMS.raydiumCpmmMainnet) throw new Error("RAYDIUM_CPMM_PROGRAM_ID is not the mainnet Raydium CPMM program");
+    if (env.RAYDIUM_CREATE_POOL_FEE && env.RAYDIUM_CREATE_POOL_FEE !== DEX_PROGRAMS.raydiumCreatePoolFeeMainnet) throw new Error("RAYDIUM_CREATE_POOL_FEE is not the mainnet Raydium fee account");
+    if (env.METEORA_DAMM_V2_PROGRAM_ID !== DEX_PROGRAMS.meteoraDammV2) throw new Error("METEORA_DAMM_V2_PROGRAM_ID is not the Meteora DAMM v2 program");
+  }
   if (env.DATABASE_SCHEMA) env.DATABASE_URL = withSchema(env.DATABASE_URL, env.DATABASE_SCHEMA);
   if (env.FUTURE_LAUNCHPAD_PROGRAM_ID !== FUTURE_LAUNCHPAD_PROGRAM_ID) {
     throw new Error("FUTURE_LAUNCHPAD_PROGRAM_ID does not match the bundled IDL");

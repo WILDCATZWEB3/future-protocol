@@ -227,7 +227,8 @@ export class LaunchpadClient {
   }
 
   async getTransaction(signature: string) {
-    return this.rpc.getTransaction(signature, { commitment: this.commitment, maxSupportedTransactionVersion: 0 });
+    // Mainnet carries v1 transactions; refusing them would stall the indexer cursor.
+    return this.rpc.getTransaction(signature, { commitment: this.commitment, maxSupportedTransactionVersion: 1 });
   }
   async signatures(opts: { before?: string; until?: string; limit?: number } = {}): Promise<SignatureInfo[]> {
     return this.rpc.getSignaturesForAddress(this.id, opts, this.commitment);
@@ -366,6 +367,15 @@ export class LaunchpadClient {
 }
 
 export const serializeTx = (tx: VersionedTransaction) => Buffer.from(tx.serialize()).toString("base64");
+
+export const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+
+/** Refuses to run a mainnet service against an RPC on another cluster. */
+export async function assertCluster(conn: Pick<Connection, "getGenesisHash">, network: string) {
+  if (network !== "mainnet-beta") return;
+  const hash = await conn.getGenesisHash();
+  if (hash !== MAINNET_GENESIS) throw new Error(`SOLANA_RPC_URL is not mainnet-beta (genesis ${hash})`);
+}
 
 export function connect(rpcUrl: string, wsUrl?: string, commitment: "confirmed" | "finalized" = "confirmed") {
   return new Connection(rpcUrl, { commitment, wsEndpoint: wsUrl || undefined });

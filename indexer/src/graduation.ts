@@ -10,7 +10,7 @@ export interface CrankSender {
   cleanup?(): Promise<void>;
 }
 
-export interface GraduationOptions { maxAttempts: number; retryBaseMs: number; rentBudget: bigint; priorityFee?: number; lockMs?: number }
+export interface GraduationOptions { maxAttempts: number; retryBaseMs: number; rentBudget: bigint; priorityFee?: number; lockMs?: number; takeoverMs?: number }
 
 /** Sends crank transactions, using a temporary lookup table for the large migration instruction. */
 export class RpcCrankSender implements CrankSender {
@@ -150,8 +150,10 @@ export class GraduationWorker {
       await this.index(await this.sender.send([...this.budget(100_000), await this.client.graduationStepIx(kind, op, mint)]));
       c = (await this.client.fetchCurve(mint))!;
     } else if (c.migrationOperator !== op.toBase58()) {
-      // Another operator owns this attempt.
-      return "skipped";
+      // Give another operator time to finish, then take over. complete_graduation
+      // is permissionless, so an abandoned attempt can't stall the migration.
+      if (!(await this.abandoned(mint, c))) return "skipped";
+      this.log.warn({ mint, operator: c.migrationOperator }, "taking over an abandoned graduation attempt");
     }
     if (c.status !== "Graduating") return "skipped";
     try {
@@ -178,6 +180,16 @@ export class GraduationWorker {
       }
       return this.fail(mint, e);
     }
+  }
+
+  private async abandoned(mint: string, c: CurveAccount) {
+    const g = await this.db.graduationRecord.findFirst({ where: { token: { mint } }, select: { history: true, readyAt: true } });
+    if (!g) return false;
+    const history = Array.isArray(g.history) ? (g.history as any[]) : [];
+    const start = [...history].reverse().find((h) => h?.status === "Graduating" && h.actor === c.migrationOperator);
+    const since = start?.at ? Date.parse(start.at) : g.readyAt?.getTime();
+    if (!since || Number.isNaN(since)) return false;
+    return Date.now() - since >= (this.opts.takeoverMs ?? 120_000);
   }
 
   private async fail(mint: string, e: unknown): Promise<GraduationOutcome> {

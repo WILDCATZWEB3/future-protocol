@@ -2,7 +2,7 @@
 
 Solana token launchpad with bonding curves, Meteora or Raydium graduation, and a mandatory `TURE` ticker suffix.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [CHECKLIST.md](CHECKLIST.md) and [docs/api.md](docs/api.md).
+See [ARCHITECTURE.md](ARCHITECTURE.md), [CHECKLIST.md](CHECKLIST.md), [docs/api.md](docs/api.md), [docs/mainnet-deployment.md](docs/mainnet-deployment.md) and [docs/security-checklist.md](docs/security-checklist.md).
 
 | Path | Contents |
 | --- | --- |

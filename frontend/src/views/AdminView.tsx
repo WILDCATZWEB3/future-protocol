@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
-import { decodeTransaction, inspectPrepared, type TxState } from "@/lib/chain";
+import { decodeTransaction, inspectPrepared, verifyConfigArgs, type TxState } from "@/lib/chain";
 import { explorerUrl } from "@/lib/config";
 import { formatBps, formatDate, formatInt, formatSol, isAddress, parseUnits, shortAddress, timeAgo, unitsToString } from "@/lib/format";
 import { useDebounced, useResource, type Resource } from "@/lib/hooks";
@@ -308,7 +308,8 @@ function FeeForm({ token, data, reload }: { token: string; data: AdminFees; relo
     try {
       const f = await api.admin.feeTx(token, changes);
       const vtx = decodeTransaction(f.transaction);
-      inspectPrepared(vtx, { payer: w.address, instruction: "update_config" });
+      const call = inspectPrepared(vtx, { payer: w.address, instruction: "update_config" });
+      verifyConfigArgs(call, { feeRecipient: recipient.trim(), platformFeeBps: p, creatorFeeBps: cr, graduationThreshold: th ?? BigInt(c.graduationThreshold), paused });
       const r = await w.execute({ tx: vtx, lastValidBlockHeight: f.lastValidBlockHeight, onState: setTx });
       if (r.status === "confirmed") setTimeout(reload, 1500);
     } catch (e) { setTx({ status: "failed", message: errorMessage(e) }); } finally { setBusy(false); }

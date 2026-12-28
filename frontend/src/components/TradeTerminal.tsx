@@ -6,7 +6,7 @@ import { buildTransaction, tradeInstruction, type TxState } from "@/lib/chain";
 import { dexUrl } from "@/lib/config";
 import { formatBps, formatSol, formatTokens, parseUnits, toBig, unitsToString } from "@/lib/format";
 import { useDebounced } from "@/lib/hooks";
-import { BUY_PRESETS, parseSlippage, percentOf, QUOTE_ERRORS, SELL_PRESETS, SLIPPAGE_PRESETS, summarizeQuote } from "@/lib/trade";
+import { BUY_PRESETS, checkedMinOut, parseSlippage, percentOf, QUOTE_ERRORS, SELL_PRESETS, SLIPPAGE_PRESETS, summarizeQuote } from "@/lib/trade";
 import type { QuoteResponse, TokenDetail } from "@/lib/types";
 import { TxStatusView } from "./TxStatus";
 import { useAppWallet, useTokenBalance } from "./WalletProvider";
@@ -114,7 +114,7 @@ export function TradeTerminal({ token, onTraded }: { token: TokenDetail; onTrade
     setTx({ status: "signing" });
     try {
       // Enforce exactly the minimum output the user was shown.
-      const minOut = toBig(q.minOut);
+      const minOut = checkedMinOut(q, side, token.mint, slippage);
       const ix = tradeInstruction(side, w.publicKey, new PublicKey(token.mint), input, minOut);
       const { tx: vtx, lastValidBlockHeight } = await buildTransaction(w.connection, w.publicKey, [ix]);
       const r = await w.execute({ tx: vtx, lastValidBlockHeight, onState: setTx });

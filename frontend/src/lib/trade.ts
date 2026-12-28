@@ -24,6 +24,14 @@ export function minOut(amount: bigint, slippageBps: number): bigint {
   return (amount * BigInt(10_000 - slippageBps)) / 10_000n;
 }
 
+/** Rejects a quote whose minimum output doesn't follow from the chosen slippage. */
+export function checkedMinOut(q: QuoteResponse, side: "buy" | "sell", mint: string, slippageBps: number): bigint {
+  const out = toBig(side === "buy" ? q.tokenAmount : q.netSol);
+  const shown = toBig(q.minOut);
+  if (q.side !== side || q.mint !== mint || shown !== minOut(out, slippageBps)) throw new Error("This quote doesn't match your slippage setting. Refresh and try again.");
+  return shown;
+}
+
 export interface QuoteSummary {
   receive: string; minReceived: string; priceImpact: string; slippage: string;
   platformFee: string; creatorFee: string; networkFee: string; totalFees: string;

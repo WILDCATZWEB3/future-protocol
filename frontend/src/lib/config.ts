@@ -14,7 +14,7 @@ const DEFAULT_RPC: Record<Network, string> = {
   localnet: "http://127.0.0.1:8899",
 };
 
-const network = parseNetwork(process.env.NEXT_PUBLIC_SOLANA_NETWORK);
+const network = parseNetwork(process.env.NEXT_PUBLIC_SOLANA_NETWORK || process.env.NEXT_PUBLIC_SOLANA_CLUSTER);
 
 export const config = {
   network,
